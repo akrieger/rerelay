@@ -4,14 +4,12 @@
     <Version>0.0.0.1</Version>
     <!-- Manifest fields (see https://github.com/goatcorp/DalamudPackager/blob/827d88dc/DalamudPackager/DalamudPackager.cs#L420) -->
     <Author>your name here</Author>
-    <Name>Sample Plugin</Name>
-    <Punchline>A short one-liner that shows up in /xlplugins.</Punchline>
-    <Description>A brief overview of what your plugin does, highlighting its key features.
-This is shown when the user expands the plugin entry in /xlplugins.</Description>
-    <RepoUrl>https://github.com/goatcorp/Rerelay</RepoUrl>
-    <Tags>sample;plugin;goats</Tags>
+    <Name>Hunt Re-relay</Name>
+    <Punchline>Easily re-broadcast hunt marks across your linkshells.</Punchline>
+    <Description>Automatically parse hunt mark relays from selected chats and link shells. One click send to selected chats and link shells. Optionally also skips sending to chats which have already gotten the same relay.</Description>
+    <RepoUrl>https://github.com/akrieger/Rerelay</RepoUrl>
+    <Tags>hunt</Tags>
   </PropertyGroup>
-
   <ItemGroup>
     <Content Include="..\Data\goat.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

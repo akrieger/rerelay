@@ -1,11 +1,14 @@
-using System;
-using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using Lumina.Excel.Sheets;
+using System;
+using System.Linq;
+using System.Numerics;
+using static FFXIVClientStructs.FFXIV.Client.Game.CurrencyManager;
 
 namespace Rerelay.Windows;
 
@@ -32,13 +35,19 @@ public class MainWindow : Window, IDisposable
 
     public void Dispose() { }
 
+    private int currentItem = 0;
     public override void Draw()
     {
-        ImGui.Text($"The random config bool is {plugin.Configuration.SomePropertyToBeSavedAndWithADefault}");
-
-        if (ImGui.Button("Show Settings"))
+        ImGui.Combo("###messagehistory", ref currentItem, items: plugin.messageHistory.Select(s => s.ToString()).ToArray());
+        if (plugin.messageHistory.Count > 0)
         {
-            plugin.ToggleConfigUi();
+            var mostRecentMessage = plugin.messageHistory.First!.Value;
+            ImGui.Text($"The last message received is {mostRecentMessage.ToString()}");
+
+            foreach (Payload p in mostRecentMessage.Payloads)
+            {
+                ImGui.Text($"{p.GetType().ToString()} -> {p}");
+            }
         }
 
         ImGui.Spacing();
