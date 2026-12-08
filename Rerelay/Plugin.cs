@@ -34,7 +34,7 @@ public sealed class Plugin : IDalamudPlugin
     private ConfigWindow ConfigWindow { get; init; }
     private MainWindow MainWindow { get; init; }
     IChatGui.OnHandleableChatMessageDelegate chatMessageDelegate { get; set; }
-    public LinkedList<SeString> messageHistory { get; set; } = new LinkedList<SeString>();
+    internal RelayHistory relayHistory { get; init; } = new RelayHistory();
 
     public Plugin()
     {
@@ -58,17 +58,7 @@ public sealed class Plugin : IDalamudPlugin
             HelpMessage = "Open Re-Relay config window."
         });
 
-        chatMessageDelegate = (IHandleableChatMessage chatMessage) =>
-        {
-            if (Configuration.ShouldCaptureMessages)
-            { 
-                messageHistory.AddFirst(chatMessage.Message);
-                if (messageHistory.Count > Configuration.RelayHistorySize)
-                {
-                    messageHistory.RemoveLast();
-                }
-            }
-        };
+        chatMessageDelegate = relayHistory.HandleMessage;
         ChatGui.ChatMessage += chatMessageDelegate;
 
         // Tell the UI system that we want our windows to be drawn through the window system

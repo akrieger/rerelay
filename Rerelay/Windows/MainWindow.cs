@@ -6,6 +6,7 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using Lumina.Excel.Sheets;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using static FFXIVClientStructs.FFXIV.Client.Game.CurrencyManager;
@@ -45,6 +46,15 @@ public class MainWindow : Window, IDisposable
             currentItem = -1;
         }
 
+        ImGui.SameLine();
+
+        IReadOnlyCollection<SeString> history = plugin.relayHistory.messageHistory;
+
+        if (ImGui.Button("Clear history"))
+        {
+            plugin.relayHistory.Clear();
+        }
+
         using (var historyTable = ImRaii.Table("MessageHistoryTable", 6, flags: ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersV, outerSize: new Vector2(0.0f, 200.0f)))
         {
             ImGui.TableSetupColumn("");
@@ -55,13 +65,13 @@ public class MainWindow : Window, IDisposable
             ImGui.TableSetupColumn("Original");
             ImGui.TableHeadersRow();
             int idx = 0;
-            if (plugin.messageHistory.Count != renderedItems && currentItem >= 0)
+            if (history.Count != renderedItems && currentItem >= 0)
             {
                 // More messages came in, shift the selected row appropriately.
-                currentItem += plugin.messageHistory.Count - renderedItems;
-                renderedItems = plugin.messageHistory.Count;
+                currentItem += history.Count - renderedItems;
+                renderedItems = history.Count;
             }
-            foreach (SeString message in plugin.messageHistory)
+            foreach (SeString message in history)
             {
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
@@ -78,94 +88,6 @@ public class MainWindow : Window, IDisposable
             }
         }
 
-        ImGui.Combo("###messagehistory", ref currentItem, items: plugin.messageHistory.Select(s => s.ToString()).ToArray());
-        if (plugin.messageHistory.Count > 0)
-        {
-            var mostRecentMessage = plugin.messageHistory.First!.Value;
-            ImGui.Text($"The last message received is {mostRecentMessage.ToString()}");
-
-            foreach (Payload p in mostRecentMessage.Payloads)
-            {
-                ImGui.Text($"{p.GetType().ToString()} -> {p}");
-            }
-        }
-
         ImGui.Spacing();
-
-        // Normally a BeginChild() would have to be followed by an unconditional EndChild(),
-        // ImRaii takes care of this after the scope ends.
-        // This works for all ImGui functions that require specific handling, examples are BeginTable() or Indent().
-        using (var child = ImRaii.Child("SomeChildWithAScrollbar", Vector2.Zero, true))
-        {
-            // Check if this child is drawing
-            if (child.Success)
-            {
-                ImGui.Text("Have a goat:");
-                var goatImage = Plugin.TextureProvider.GetFromFile(goatImagePath).GetWrapOrDefault();
-                if (goatImage != null)
-                {
-                    using (ImRaii.PushIndent(55f))
-                    {
-                        ImGui.Image(goatImage.Handle, goatImage.Size);
-                    }
-                }
-                else
-                {
-                    ImGui.Text("Image not found.");
-                }
-
-                ImGuiHelpers.ScaledDummy(20.0f);
-
-                // Example for other services that Dalamud provides.
-                // PlayerState provides a wrapper filled with information about the player character.
-
-                var playerState = Plugin.PlayerState;
-                if (!playerState.IsLoaded)
-                {
-                    ImGui.Text("Our local player is currently not logged in.");
-                    return;
-                }
-                
-                if (!playerState.ClassJob.IsValid)
-                {
-                    ImGui.Text("Our current job is currently not valid.");
-                    return;
-                }
-                
-                ImGui.AlignTextToFramePadding();
-                ImGui.Text($"Current job:");
-                
-                // Scaling hardcoded pixel values is important, as otherwise users with HUD scales above or below 100%
-                // won't be able to see everything.
-                ImGui.SameLine(120 * ImGuiHelpers.GlobalScale);
-                
-                // Get the icon id from a known offset + the class jobs id
-                var jobIconId = 62100 + playerState.ClassJob.RowId;
-                var iconTexture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(jobIconId)).GetWrapOrEmpty();
-                ImGui.Image(iconTexture.Handle, new Vector2(28, 28) * ImGuiHelpers.GlobalScale);
-                
-                ImGui.SameLine();
-                
-                // If you want to see the Macro representation of this SeString use `.ToMacroString()`
-                // More info about SeStrings: https://dalamud.dev/plugin-development/sestring/
-                ImGui.Text(playerState.ClassJob.Value.Abbreviation.ToString());
-                
-                ImGui.SameLine();
-                ImGui.Text($" [Level {playerState.Level}]");
-                
-                // Example for querying Lumina, getting the name of our current area.
-                var territoryId = Plugin.ClientState.TerritoryType;
-                if (Plugin.DataManager.GetExcelSheet<TerritoryType>().TryGetRow(territoryId, out var territoryRow))
-                {
-                    ImGui.Text($"Current location:");
-                    ImGui.SameLine(120 * ImGuiHelpers.GlobalScale);
-                    ImGui.Text(territoryRow.PlaceName.Value.Name.ToString());
-                }
-                else
-                {
-                    ImGui.Text("Invalid territory.");
-                }
-            }
-        }
     }
 }
