@@ -35,9 +35,49 @@ public class MainWindow : Window, IDisposable
 
     public void Dispose() { }
 
-    private int currentItem = 0;
+    private int currentItem = -1;
+    private int renderedItems = 0;
     public override void Draw()
     {
+        bool useLatest = currentItem == -1;
+        if (ImGui.Checkbox("Use latest relay", ref useLatest))
+        {
+            currentItem = -1;
+        }
+
+        using (var historyTable = ImRaii.Table("MessageHistoryTable", 6, flags: ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersV, outerSize: new Vector2(0.0f, 200.0f)))
+        {
+            ImGui.TableSetupColumn("");
+            ImGui.TableSetupColumn("S/Train");
+            ImGui.TableSetupColumn("DC");
+            ImGui.TableSetupColumn("World");
+            ImGui.TableSetupColumn("Location");
+            ImGui.TableSetupColumn("Original");
+            ImGui.TableHeadersRow();
+            int idx = 0;
+            if (plugin.messageHistory.Count != renderedItems && currentItem >= 0)
+            {
+                // More messages came in, shift the selected row appropriately.
+                currentItem += plugin.messageHistory.Count - renderedItems;
+                renderedItems = plugin.messageHistory.Count;
+            }
+            foreach (SeString message in plugin.messageHistory)
+            {
+                ImGui.TableNextRow();
+                ImGui.TableNextColumn();
+                bool isSelected = currentItem == idx;
+                ImGui.PushID(idx);
+                if (ImGui.Selectable("##selectedRelay", ref isSelected, ImGuiSelectableFlags.SpanAllColumns))
+                {
+                    currentItem = idx;
+                }
+                ImGui.TableNextColumn();
+                ImGui.Text(message.ToString());
+                ImGui.PopID();
+                ++idx;
+            }
+        }
+
         ImGui.Combo("###messagehistory", ref currentItem, items: plugin.messageHistory.Select(s => s.ToString()).ToArray());
         if (plugin.messageHistory.Count > 0)
         {
