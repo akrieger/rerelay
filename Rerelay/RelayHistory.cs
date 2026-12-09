@@ -1,4 +1,5 @@
 using Dalamud.Game.Chat;
+using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
 using Dalamud.Plugin.Services;
@@ -60,6 +61,7 @@ namespace Rerelay
                 ("Leviathan", new Regex(@"(?i)lev")),
                 ("Ultros", new Regex(@"(?i)ult")),
              } },
+            // {(char)SeIconChar.BoxedLetterC}
             {"Dynamis", new List<(String, Regex)>{
                 ("Cuchulainn", new Regex(@"(?i)cuc")),
                 ("Golem", new Regex(@"(?i)gol")),

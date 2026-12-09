@@ -43,7 +43,7 @@ public class MainWindow : Window, IDisposable
         bool useLatest = currentItem == -1;
         if (ImGui.Checkbox("Use latest relay", ref useLatest))
         {
-            currentItem = -1;
+            currentItem = useLatest ? -1 : -2;
         }
 
         ImGui.SameLine();
@@ -55,14 +55,12 @@ public class MainWindow : Window, IDisposable
             plugin.relayHistory.Clear();
         }
 
-        using (var historyTable = ImRaii.Table("MessageHistoryTable", 6, flags: ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersV, outerSize: new Vector2(0.0f, 200.0f)))
+        using (var historyTable = ImRaii.Table("MessageHistoryTable", 4, flags: ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersV))
         {
-            ImGui.TableSetupColumn("");
-            ImGui.TableSetupColumn("S/Train");
+            ImGui.TableSetupColumn("Type");
             ImGui.TableSetupColumn("DC");
             ImGui.TableSetupColumn("World");
-            ImGui.TableSetupColumn("Location");
-            ImGui.TableSetupColumn("Original");
+            ImGui.TableSetupColumn("Original", flags: ImGuiTableColumnFlags.WidthStretch);
             ImGui.TableHeadersRow();
             int idx = 0;
             if (history.Count != renderedItems && currentItem >= 0)
@@ -77,18 +75,16 @@ public class MainWindow : Window, IDisposable
                 ImGui.TableNextColumn();
                 bool isSelected = currentItem == idx;
                 ImGui.PushID(idx);
-                if (ImGui.Selectable("##selectedRelay", ref isSelected, ImGuiSelectableFlags.SpanAllColumns))
+                if (ImGui.Selectable("##selectedRelay", ref isSelected, ImGuiSelectableFlags.AllowItemOverlap | ImGuiSelectableFlags.SpanAllColumns))
                 {
                     currentItem = idx;
                 }
-                ImGui.TableNextColumn();
+                ImGui.SameLine(0.0f, 0.0f);
                 ImGui.Text(relay.type == HuntRelay.RelayType.S ? "S" : "Train");
                 ImGui.TableNextColumn();
                 ImGui.Text(relay.dc);
                 ImGui.TableNextColumn();
                 ImGui.Text(relay.world);
-                ImGui.TableNextColumn();
-                ImGuiHelpers.SeStringWrapped(SeString.CreateMapLink(relay.flag.TerritoryType.RowId, relay.flag.Map.RowId, relay.flag.XCoord, relay.flag.YCoord).EncodeWithNullTerminator());
                 ImGui.TableNextColumn();
                 ImGuiHelpers.SeStringWrapped(relay.original.EncodeWithNullTerminator());
                 ImGui.PopID();
