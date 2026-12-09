@@ -58,6 +58,8 @@ public sealed class Plugin : IDalamudPlugin
             HelpMessage = "Open Re-Relay config window."
         });
 
+        ClientState.Login += relayHistory.OnLogin;
+
         chatMessageDelegate = relayHistory.HandleMessage;
         ChatGui.ChatMessage += chatMessageDelegate;
 
@@ -78,19 +80,21 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     public void Dispose()
-    {
-        // Unregister all actions to not leak anything during disposal of plugin
+    {   
         PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
         PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfigUi;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
-        
+
+        ClientState.Login -= relayHistory.OnLogin;
+        ChatGui.ChatMessage -= chatMessageDelegate;
+
+        CommandManager.RemoveHandler(CommandName);
+        CommandManager.RemoveHandler(ConfigCommandName);
+
         WindowSystem.RemoveAllWindows();
 
         ConfigWindow.Dispose();
         MainWindow.Dispose();
-
-        CommandManager.RemoveHandler(CommandName);
-        ChatGui.ChatMessage -= chatMessageDelegate;
     }
 
     private void OnCommand(string command, string args)

@@ -48,7 +48,7 @@ public class MainWindow : Window, IDisposable
 
         ImGui.SameLine();
 
-        IReadOnlyCollection<SeString> history = plugin.relayHistory.messageHistory;
+        IReadOnlyCollection<HuntRelay> history = plugin.relayHistory.messageHistory;
 
         if (ImGui.Button("Clear history"))
         {
@@ -71,7 +71,7 @@ public class MainWindow : Window, IDisposable
                 currentItem += history.Count - renderedItems;
                 renderedItems = history.Count;
             }
-            foreach (SeString message in history)
+            foreach (HuntRelay relay in history)
             {
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
@@ -82,7 +82,15 @@ public class MainWindow : Window, IDisposable
                     currentItem = idx;
                 }
                 ImGui.TableNextColumn();
-                ImGui.Text(message.ToString());
+                ImGui.Text(relay.type == HuntRelay.RelayType.S ? "S" : "Train");
+                ImGui.TableNextColumn();
+                ImGui.Text(relay.dc);
+                ImGui.TableNextColumn();
+                ImGui.Text(relay.world);
+                ImGui.TableNextColumn();
+                ImGuiHelpers.SeStringWrapped(SeString.CreateMapLink(relay.flag.TerritoryType.RowId, relay.flag.Map.RowId, relay.flag.XCoord, relay.flag.YCoord).EncodeWithNullTerminator());
+                ImGui.TableNextColumn();
+                ImGuiHelpers.SeStringWrapped(relay.original.EncodeWithNullTerminator());
                 ImGui.PopID();
                 ++idx;
             }
