@@ -24,6 +24,7 @@ namespace Rerelay
         public readonly string world { get; init; }
         public readonly MapLinkPayload flag { get; init; }
         public readonly SeString original { get; init; }
+        public readonly string when { get; init; }
     }
 
     internal class RelayHistory
@@ -353,6 +354,7 @@ namespace Rerelay
                     world = world,
                     flag = (MapLinkPayload)p,
                     original = message.Message,
+                    when = DateTime.Now.ToShortTimeString(),
                 });
             }
         }

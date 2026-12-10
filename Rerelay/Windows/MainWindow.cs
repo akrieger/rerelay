@@ -15,13 +15,12 @@ namespace Rerelay.Windows;
 
 public class MainWindow : Window, IDisposable
 {
-    private readonly string goatImagePath;
     private readonly Plugin plugin;
 
     // We give this window a hidden ID using ##.
     // The user will see "My Amazing Window" as window title,
     // but for ImGui the ID is "My Amazing Window##With a hidden ID"
-    public MainWindow(Plugin plugin, string goatImagePath)
+    public MainWindow(Plugin plugin)
         : base("My Amazing Window##With a hidden ID", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
     {
         SizeConstraints = new WindowSizeConstraints
@@ -30,7 +29,6 @@ public class MainWindow : Window, IDisposable
             MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
         };
 
-        this.goatImagePath = goatImagePath;
         this.plugin = plugin;
     }
 
@@ -56,11 +54,12 @@ public class MainWindow : Window, IDisposable
             plugin.relayHistory.Clear();
         }
 
-        using (var historyTable = ImRaii.Table("MessageHistoryTable", 4, flags: ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersV))
+        using (var historyTable = ImRaii.Table("MessageHistoryTable", 5, flags: ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersV))
         {
             ImGui.TableSetupColumn("Type");
             ImGui.TableSetupColumn("DC");
             ImGui.TableSetupColumn("World");
+            ImGui.TableSetupColumn("Time");
             ImGui.TableSetupColumn("Original", flags: ImGuiTableColumnFlags.WidthStretch);
             ImGui.TableHeadersRow();
             int idx = 0;
@@ -86,6 +85,8 @@ public class MainWindow : Window, IDisposable
                 ImGui.Text(relay.dc);
                 ImGui.TableNextColumn();
                 ImGui.Text(relay.world);
+                ImGui.TableNextColumn();
+                ImGui.Text(relay.when);
                 ImGui.TableNextColumn();
                 ImGuiHelpers.SeStringWrapped(relay.original.EncodeWithNullTerminator());
                 ImGui.PopID();
