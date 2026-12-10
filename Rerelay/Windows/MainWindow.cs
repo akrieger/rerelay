@@ -25,7 +25,7 @@ public class MainWindow : Window, IDisposable
     {
         SizeConstraints = new WindowSizeConstraints
         {
-            MinimumSize = new Vector2(375, 330),
+            MinimumSize = new Vector2(200, 200),
             MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
         };
 
@@ -56,9 +56,9 @@ public class MainWindow : Window, IDisposable
 
         using (var historyTable = ImRaii.Table("MessageHistoryTable", 5, flags: ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersV))
         {
-            ImGui.TableSetupColumn("Type");
-            ImGui.TableSetupColumn("DC");
-            ImGui.TableSetupColumn("World");
+            ImGui.TableSetupColumn("Type", initWidthOrWeight: 100);
+            ImGui.TableSetupColumn("DC", initWidthOrWeight: 100);
+            ImGui.TableSetupColumn("World", initWidthOrWeight: 200);
             ImGui.TableSetupColumn("Time");
             ImGui.TableSetupColumn("Original", flags: ImGuiTableColumnFlags.WidthStretch);
             ImGui.TableHeadersRow();
@@ -80,7 +80,7 @@ public class MainWindow : Window, IDisposable
                     currentItem = idx;
                 }
                 ImGui.SameLine(0.0f, 0.0f);
-                ImGui.Text(relay.type == HuntRelay.RelayType.S ? "S" : "Train");
+                ImGui.Text(relay.type == HuntRelay.RelayType.S ? "S" : relay.type == HuntRelay.RelayType.Train ? "Train" : "Fate");
                 ImGui.TableNextColumn();
                 ImGui.Text(relay.dc);
                 ImGui.TableNextColumn();

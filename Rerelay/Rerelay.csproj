@@ -10,10 +10,4 @@
     <RepoUrl>https://github.com/akrieger/Rerelay</RepoUrl>
     <Tags>hunt</Tags>
   </PropertyGroup>
-  <ItemGroup>
-    <Content Include="..\Data\goat.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Visible>false</Visible>
-    </Content>
-  </ItemGroup>
 </Project>

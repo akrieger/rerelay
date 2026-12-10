@@ -18,7 +18,7 @@ namespace Rerelay
 {
     internal readonly record struct HuntRelay
     {
-        public enum RelayType { S, Train }
+        public enum RelayType { S, Train, Fate }
         public readonly RelayType type { get; init; }
         public readonly string dc { get; init; }
         public readonly string world { get; init; }
@@ -29,121 +29,125 @@ namespace Rerelay
 
     internal class RelayHistory
     {
-        private static Regex HuntTrainRegex = new Regex(@"[Tt][Rr][Aa][Ii][Nn]");
-
-        // Makes a regex for the given lowercase short world string.
-        // Matches any combination of fancy boxed letters, capital, or lowercase letters
-        private static List<Regex> FancyRegex(string shortWorld)
+        // Makes a regex for the given lowercase string.
+        // Matches any combination of fancy boxed letters, capital, or lowercase letters.
+        private static Regex FancyRegex(string str)
         {
             string expandedRegex = "";
-            foreach (char c in shortWorld)
+            foreach (char c in str)
             {
                 expandedRegex += ($"[{c}{char.ToUpper(c)}{(char)(SeIconChar.BoxedLetterA + (c - 'a'))}]");
             }
-            return new List<Regex> { new Regex(expandedRegex) };
+            return new Regex(expandedRegex);
         }
+        private static List<Regex> FancyRegexList(string str)
+        {
+            return new List<Regex> { FancyRegex(str) };
+        }
+        private static Regex HuntTrainRegex = FancyRegex("train");
+        private static Regex FateRegex = FancyRegex("fate");
 
         private static Dictionary<string, List<Regex>> WorldRegexes = new Dictionary<string, List<Regex>> {
             // NA
             // Aether
-            { "Adamantoise", FancyRegex("ada") },
-            { "Cactuar", FancyRegex("cac") },
-            { "Faerie", FancyRegex("(fae") },
-            { "Gilgamesh", FancyRegex("gil") },
-            { "Jenova", FancyRegex("jen") },
-            { "Midgardsormr", FancyRegex("mid") },
-            { "Sargatanas", FancyRegex("sar") },
-            { "Siren", FancyRegex("sir") },
+            { "Adamantoise", FancyRegexList("ada") },
+            { "Cactuar", FancyRegexList("cac") },
+            { "Faerie", FancyRegexList("(fae") },
+            { "Gilgamesh", FancyRegexList("gil") },
+            { "Jenova", FancyRegexList("jen") },
+            { "Midgardsormr", FancyRegexList("mid") },
+            { "Sargatanas", FancyRegexList("sar") },
+            { "Siren", FancyRegexList("sir") },
             // Crystal
-            { "Balmung", FancyRegex("bal") },
-            { "Brynhildr", FancyRegex("bry") },
-            { "Coeurl", FancyRegex("coe") },
-            { "Diabolos", FancyRegex("dia") },
-            { "Goblin", FancyRegex("gob") },
-            { "Malboro", FancyRegex("mal") },
-            { "Mateus", FancyRegex("mat") },
-            { "Zalera", FancyRegex("zal") },
+            { "Balmung", FancyRegexList("bal") },
+            { "Brynhildr", FancyRegexList("bry") },
+            { "Coeurl", FancyRegexList("coe") },
+            { "Diabolos", FancyRegexList("dia") },
+            { "Goblin", FancyRegexList("gob") },
+            { "Malboro", FancyRegexList("mal") },
+            { "Mateus", FancyRegexList("mat") },
+            { "Zalera", FancyRegexList("zal") },
             // Primal
-            { "Behemoth", FancyRegex("beh") },
-            { "Excalibur", FancyRegex("exc") },
-            { "Exodus", FancyRegex("exo") },
-            { "Famfrit", FancyRegex("fam") },
-            { "Hyperion", FancyRegex("hyp") },
-            { "Lamia", FancyRegex("lam") },
-            { "Leviathan", FancyRegex("lev") },
-            { "Ultros", FancyRegex("ult") },
+            { "Behemoth", FancyRegexList("beh") },
+            { "Excalibur", FancyRegexList("exc") },
+            { "Exodus", FancyRegexList("exo") },
+            { "Famfrit", FancyRegexList("fam") },
+            { "Hyperion", FancyRegexList("hyp") },
+            { "Lamia", FancyRegexList("lam") },
+            { "Leviathan", FancyRegexList("lev") },
+            { "Ultros", FancyRegexList("ult") },
             // Dynamis
-            { "Cuchulainn", FancyRegex("cuc") },
-            { "Golem", FancyRegex("gol") },
-            { "Halicarnassus", FancyRegex("hal") },
-            { "Kraken", FancyRegex("kra") },
-            { "Maduin", FancyRegex("mad") },
-            { "Marilith", FancyRegex("mar") },
-            { "Rafflesia", FancyRegex("raf") },
-            { "Seraph", FancyRegex("ser") },
+            { "Cuchulainn", FancyRegexList("cuc") },
+            { "Golem", FancyRegexList("gol") },
+            { "Halicarnassus", FancyRegexList("hal") },
+            { "Kraken", FancyRegexList("kra") },
+            { "Maduin", FancyRegexList("mad") },
+            { "Marilith", FancyRegexList("mar") },
+            { "Rafflesia", FancyRegexList("raf") },
+            { "Seraph", FancyRegexList("ser") },
             // EU
             // Chaos
-            { "Cerberus", FancyRegex("cer") },
-            { "Louisoix", FancyRegex("lou") },
-            { "Moogle", FancyRegex("moo") },
-            { "Omega", FancyRegex("ome") },
-            { "Phantom", FancyRegex("pha") },
-            { "Ragnarok", FancyRegex("rag") },
-            { "Sagittarius", FancyRegex("sag") },
-            { "Spriggan", FancyRegex("spr") },
+            { "Cerberus", FancyRegexList("cer") },
+            { "Louisoix", FancyRegexList("lou") },
+            { "Moogle", FancyRegexList("moo") },
+            { "Omega", FancyRegexList("ome") },
+            { "Phantom", FancyRegexList("pha") },
+            { "Ragnarok", FancyRegexList("rag") },
+            { "Sagittarius", FancyRegexList("sag") },
+            { "Spriggan", FancyRegexList("spr") },
             // Light
-            { "Alpha", FancyRegex("alp") },
-            { "Lich", FancyRegex("lic") },
-            { "Odin", FancyRegex("odi") },
-            { "Phoenix", FancyRegex("pho") },
-            { "Raiden", FancyRegex("rai") },
-            { "Shiva", FancyRegex("shi") },
-            { "Twintania", FancyRegex("twi") },
-            { "Zodiark", FancyRegex("zod") },
+            { "Alpha", FancyRegexList("alp") },
+            { "Lich", FancyRegexList("lic") },
+            { "Odin", FancyRegexList("odi") },
+            { "Phoenix", FancyRegexList("pho") },
+            { "Raiden", FancyRegexList("rai") },
+            { "Shiva", FancyRegexList("shi") },
+            { "Twintania", FancyRegexList("twi") },
+            { "Zodiark", FancyRegexList("zod") },
             // JP
             // Elemental
-            { "Aegis", FancyRegex("aeg") },
-            { "Atomos", FancyRegex("ato") },
-            { "Carbuncle", FancyRegex("car") },
-            { "Garuda", FancyRegex("gar") },
-            { "Gungnir", FancyRegex("gun") },
-            { "Kujata", FancyRegex("kuj") },
-            { "Tonberry", FancyRegex("ton") },
-            { "Typhon", FancyRegex("typ") },
+            { "Aegis", FancyRegexList("aeg") },
+            { "Atomos", FancyRegexList("ato") },
+            { "Carbuncle", FancyRegexList("car") },
+            { "Garuda", FancyRegexList("gar") },
+            { "Gungnir", FancyRegexList("gun") },
+            { "Kujata", FancyRegexList("kuj") },
+            { "Tonberry", FancyRegexList("ton") },
+            { "Typhon", FancyRegexList("typ") },
             // Gaia
-            { "Alexander", FancyRegex("ale") },
-            { "Bahamut", FancyRegex("bah") },
-            { "Durandal", FancyRegex("dur") },
-            { "Fenrir", FancyRegex("fen") },
-            { "Ifrit", FancyRegex("ifr") },
-            { "Ridill", FancyRegex("rid") },
-            { "Tiamat", FancyRegex("tia") },
-            { "Ultima", FancyRegex("ult") },
+            { "Alexander", FancyRegexList("ale") },
+            { "Bahamut", FancyRegexList("bah") },
+            { "Durandal", FancyRegexList("dur") },
+            { "Fenrir", FancyRegexList("fen") },
+            { "Ifrit", FancyRegexList("ifr") },
+            { "Ridill", FancyRegexList("rid") },
+            { "Tiamat", FancyRegexList("tia") },
+            { "Ultima", FancyRegexList("ult") },
             // Mana
-            { "Anima", FancyRegex("ani") },
-            { "Asura", FancyRegex("asu") },
-            { "Chocobo", FancyRegex("cho") },
-            { "Hades", FancyRegex("had") },
-            { "Ixion", FancyRegex("ix") }, // Only ix gets the special privilege of having a two character regex.
-            { "Masamune", FancyRegex("mas") },
-            { "Pandaemonium", FancyRegex("pan") },
-            { "Titan", FancyRegex("tit") },
+            { "Anima", FancyRegexList("ani") },
+            { "Asura", FancyRegexList("asu") },
+            { "Chocobo", FancyRegexList("cho") },
+            { "Hades", FancyRegexList("had") },
+            { "Ixion", FancyRegexList("ix") }, // Only ix gets the special privilege of having a two character regex.
+            { "Masamune", FancyRegexList("mas") },
+            { "Pandaemonium", FancyRegexList("pan") },
+            { "Titan", FancyRegexList("tit") },
             // Meteor
-            { "Belias", FancyRegex("bel") },
-            { "Mandragora", FancyRegex("man") },
-            { "Ramuh", FancyRegex("ram") },
-            { "Shinryu", FancyRegex("shi") },
-            { "Unicorn", FancyRegex("uni") },
-            { "Valefor", FancyRegex("val") },
-            { "Yojimbo", FancyRegex("yoj") },
-            { "Zeromus", FancyRegex("zer") },
+            { "Belias", FancyRegexList("bel") },
+            { "Mandragora", FancyRegexList("man") },
+            { "Ramuh", FancyRegexList("ram") },
+            { "Shinryu", FancyRegexList("shi") },
+            { "Unicorn", FancyRegexList("uni") },
+            { "Valefor", FancyRegexList("val") },
+            { "Yojimbo", FancyRegexList("yoj") },
+            { "Zeromus", FancyRegexList("zer") },
             // OE
             // Materia
-            { "Bismarck", FancyRegex("bis") },
-            { "Ravana", FancyRegex("rav") },
-            { "Sephirot", FancyRegex("sep") },
-            { "Sophia", FancyRegex("sop") },
-            { "Zurvan", FancyRegex("zur") },
+            { "Bismarck", FancyRegexList("bis") },
+            { "Ravana", FancyRegexList("rav") },
+            { "Sephirot", FancyRegexList("sep") },
+            { "Sophia", FancyRegexList("sop") },
+            { "Zurvan", FancyRegexList("zur") },
         };
 
         public IReadOnlyCollection<string> WorldNames
@@ -331,6 +335,7 @@ namespace Rerelay
             // Ignore '... was just killed.' messages from Sonar.
             Plugin.Log.Information(messageText);
             bool isTrain = HuntTrainRegex.IsMatch(messageText);
+            bool isFate = FateRegex.IsMatch(messageText);
             string? dc = null;
             string? world = null;
             foreach (var kvp in currentRegion)
@@ -349,7 +354,7 @@ namespace Rerelay
             {
                 messageHistory_.AddFirst(new HuntRelay
                 {
-                    type = isTrain ? HuntRelay.RelayType.Train : HuntRelay.RelayType.S,
+                    type = isTrain ? HuntRelay.RelayType.Train : isFate ? HuntRelay.RelayType.Fate : HuntRelay.RelayType.S,
                     dc = dc,
                     world = world,
                     flag = (MapLinkPayload)p,
