@@ -80,7 +80,7 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     public void Dispose()
-    {   
+    {
         PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
         PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfigUi;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;

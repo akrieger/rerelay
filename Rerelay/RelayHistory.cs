@@ -20,8 +20,8 @@ namespace Rerelay
     {
         public enum RelayType { S, Train }
         public readonly RelayType type { get; init; }
-        public readonly String dc { get; init; }
-        public readonly String world { get; init; }
+        public readonly string dc { get; init; }
+        public readonly string world { get; init; }
         public readonly MapLinkPayload flag { get; init; }
         public readonly SeString original { get; init; }
     }
@@ -30,125 +30,252 @@ namespace Rerelay
     {
         private static Regex HuntTrainRegex = new Regex(@"[Tt][Rr][Aa][Ii][Nn]");
 
-        private static Dictionary<String, List<(String, Regex)>> NAWorldRegexes = new Dictionary<String, List<(String, Regex)>>{
-            {"Aether", new List<(String, Regex)>{
-                ("Adamantoise", new Regex(@"(?i)ada")),
-                ("Cactuar", new Regex(@"(?i)cac")),
-                ("Faerie", new Regex(@"(?i)fae")),
-                ("Gilgamesh", new Regex(@"(?i)gil")),
-                ("Jenova", new Regex(@"(?i)jen")),
-                ("Midgardsormr", new Regex(@"(?i)mid")),
-                ("Sargatanas", new Regex(@"(?i)sar")),
-                ("Siren", new Regex(@"(?i)sir")),
+        // Makes a regex for the given lowercase short world string.
+        // Matches any combination of fancy boxed letters, capital, or lowercase letters
+        private static List<Regex> FancyRegex(string shortWorld)
+        {
+            string expandedRegex = "";
+            foreach (char c in shortWorld)
+            {
+                expandedRegex += ($"[{c}{char.ToUpper(c)}{(char)(SeIconChar.BoxedLetterA + (c - 'a'))}]");
+            }
+            return new List<Regex> { new Regex(expandedRegex) };
+        }
+
+        private static Dictionary<string, List<Regex>> WorldRegexes = new Dictionary<string, List<Regex>> {
+            // NA
+            // Aether
+            { "Adamantoise", FancyRegex("ada") },
+            { "Cactuar", FancyRegex("cac") },
+            { "Faerie", FancyRegex("(fae") },
+            { "Gilgamesh", FancyRegex("gil") },
+            { "Jenova", FancyRegex("jen") },
+            { "Midgardsormr", FancyRegex("mid") },
+            { "Sargatanas", FancyRegex("sar") },
+            { "Siren", FancyRegex("sir") },
+            // Crystal
+            { "Balmung", FancyRegex("bal") },
+            { "Brynhildr", FancyRegex("bry") },
+            { "Coeurl", FancyRegex("coe") },
+            { "Diabolos", FancyRegex("dia") },
+            { "Goblin", FancyRegex("gob") },
+            { "Malboro", FancyRegex("mal") },
+            { "Mateus", FancyRegex("mat") },
+            { "Zalera", FancyRegex("zal") },
+            // Primal
+            { "Behemoth", FancyRegex("beh") },
+            { "Excalibur", FancyRegex("exc") },
+            { "Exodus", FancyRegex("exo") },
+            { "Famfrit", FancyRegex("fam") },
+            { "Hyperion", FancyRegex("hyp") },
+            { "Lamia", FancyRegex("lam") },
+            { "Leviathan", FancyRegex("lev") },
+            { "Ultros", FancyRegex("ult") },
+            // Dynamis
+            { "Cuchulainn", FancyRegex("cuc") },
+            { "Golem", FancyRegex("gol") },
+            { "Halicarnassus", FancyRegex("hal") },
+            { "Kraken", FancyRegex("kra") },
+            { "Maduin", FancyRegex("mad") },
+            { "Marilith", FancyRegex("mar") },
+            { "Rafflesia", FancyRegex("raf") },
+            { "Seraph", FancyRegex("ser") },
+            // EU
+            // Chaos
+            { "Cerberus", FancyRegex("cer") },
+            { "Louisoix", FancyRegex("lou") },
+            { "Moogle", FancyRegex("moo") },
+            { "Omega", FancyRegex("ome") },
+            { "Phantom", FancyRegex("pha") },
+            { "Ragnarok", FancyRegex("rag") },
+            { "Sagittarius", FancyRegex("sag") },
+            { "Spriggan", FancyRegex("spr") },
+            // Light
+            { "Alpha", FancyRegex("alp") },
+            { "Lich", FancyRegex("lic") },
+            { "Odin", FancyRegex("odi") },
+            { "Phoenix", FancyRegex("pho") },
+            { "Raiden", FancyRegex("rai") },
+            { "Shiva", FancyRegex("shi") },
+            { "Twintania", FancyRegex("twi") },
+            { "Zodiark", FancyRegex("zod") },
+            // JP
+            // Elemental
+            { "Aegis", FancyRegex("aeg") },
+            { "Atomos", FancyRegex("ato") },
+            { "Carbuncle", FancyRegex("car") },
+            { "Garuda", FancyRegex("gar") },
+            { "Gungnir", FancyRegex("gun") },
+            { "Kujata", FancyRegex("kuj") },
+            { "Tonberry", FancyRegex("ton") },
+            { "Typhon", FancyRegex("typ") },
+            // Gaia
+            { "Alexander", FancyRegex("ale") },
+            { "Bahamut", FancyRegex("bah") },
+            { "Durandal", FancyRegex("dur") },
+            { "Fenrir", FancyRegex("fen") },
+            { "Ifrit", FancyRegex("ifr") },
+            { "Ridill", FancyRegex("rid") },
+            { "Tiamat", FancyRegex("tia") },
+            { "Ultima", FancyRegex("ult") },
+            // Mana
+            { "Anima", FancyRegex("ani") },
+            { "Asura", FancyRegex("asu") },
+            { "Chocobo", FancyRegex("cho") },
+            { "Hades", FancyRegex("had") },
+            { "Ixion", FancyRegex("ix") }, // Only ix gets the special privilege of having a two character regex.
+            { "Masamune", FancyRegex("mas") },
+            { "Pandaemonium", FancyRegex("pan") },
+            { "Titan", FancyRegex("tit") },
+            // Meteor
+            { "Belias", FancyRegex("bel") },
+            { "Mandragora", FancyRegex("man") },
+            { "Ramuh", FancyRegex("ram") },
+            { "Shinryu", FancyRegex("shi") },
+            { "Unicorn", FancyRegex("uni") },
+            { "Valefor", FancyRegex("val") },
+            { "Yojimbo", FancyRegex("yoj") },
+            { "Zeromus", FancyRegex("zer") },
+            // OE
+            // Materia
+            { "Bismarck", FancyRegex("bis") },
+            { "Ravana", FancyRegex("rav") },
+            { "Sephirot", FancyRegex("sep") },
+            { "Sophia", FancyRegex("sop") },
+            { "Zurvan", FancyRegex("zur") },
+        };
+
+        public IReadOnlyCollection<string> WorldNames
+        {
+            get
+            {
+                return WorldRegexes.Keys;
+            }
+        }
+
+        private static (string, List<Regex>) RegexesFor(string world)
+        {
+            return (world, WorldRegexes.GetValueOrDefault(world)!);
+        }
+
+        private static readonly Dictionary<string, List<(string, List<Regex>)>> NAWorldRegexes = new Dictionary<string, List<(string, List<Regex>)>>{
+            {"Aether", new List<(string, List<Regex>)>{
+                RegexesFor("Adamantoise"),
+                RegexesFor("Cactuar"),
+                RegexesFor("Faerie"),
+                RegexesFor("Gilgamesh"),
+                RegexesFor("Jenova"),
+                RegexesFor("Midgardsormr"),
+                RegexesFor("Sargatanas"),
+                RegexesFor("Siren"),
             } },
-            {"Crystal", new List<(String, Regex)>{
-                ("Balmung", new Regex(@"(?i)bal")),
-                ("Brynhildr", new Regex(@"(?i)bry")),
-                ("Coeurl", new Regex(@"(?i)coe")),
-                ("Diabolos", new Regex(@"(?i)dia")),
-                ("Goblin", new Regex(@"(?i)gob")),
-                ("Malboro", new Regex(@"(?i)mal")),
-                ("Mateus", new Regex(@"(?i)mat")),
-                ("Zalera", new Regex(@"(?i)zal")),
+            {"Crystal", new List<(string, List<Regex>)>{
+                RegexesFor("Balmung"),
+                RegexesFor("Brynhildr"),
+                RegexesFor("Coeurl"),
+                RegexesFor("Diabolos"),
+                RegexesFor("Goblin"),
+                RegexesFor("Malboro"),
+                RegexesFor("Mateus"),
+                RegexesFor("Zalera"),
              } },
-            {"Primal", new List<(String, Regex)>{
-                ("Behemoth", new Regex(@"(?i)beh")),
-                ("Excalibur", new Regex(@"(?i)exc")),
-                ("Exodus", new Regex(@"(?i)exo")),
-                ("Famfrit", new Regex(@"(?i)fam")),
-                ("Hyperion", new Regex(@"(?i)hyp")),
-                ("Lamia", new Regex(@"(?i)lam")),
-                ("Leviathan", new Regex(@"(?i)lev")),
-                ("Ultros", new Regex(@"(?i)ult")),
+            {"Primal", new List<(string, List<Regex>)>{
+                RegexesFor("Behemoth"),
+                RegexesFor("Excalibur"),
+                RegexesFor("Exodus"),
+                RegexesFor("Famfrit"),
+                RegexesFor("Hyperion"),
+                RegexesFor("Lamia"),
+                RegexesFor("Leviathan"),
+                RegexesFor("Ultros"),
              } },
-            // {(char)SeIconChar.BoxedLetterC}
-            {"Dynamis", new List<(String, Regex)>{
-                ("Cuchulainn", new Regex(@"(?i)cuc")),
-                ("Golem", new Regex(@"(?i)gol")),
-                ("Halicarnassus", new Regex(@"(?i)hal")),
-                ("Kraken", new Regex(@"(?i)kra")),
-                ("Maduin", new Regex(@"(?i)mad")),
-                ("Marilith", new Regex(@"(?i)mar")),
-                ("Rafflesia", new Regex(@"(?i)raf")),
-                ("Seraph", new Regex(@"(?i)ser")),
-             } },
-        };
-        private static Dictionary<String, List<(String, Regex)>> EUWorldRegexes = new Dictionary<String, List<(String, Regex)>>{
-            {"Chaos", new List<(String, Regex)>{
-                ("Cerberus", new Regex(@"(?i)cer")),
-                ("Louisoix", new Regex(@"(?i)lou")),
-                ("Moogle", new Regex(@"(?i)moo")),
-                ("Omega", new Regex(@"(?i)ome")),
-                ("Phantom", new Regex(@"(?i)pha")),
-                ("Ragnarok", new Regex(@"(?i)rag")),
-                ("Sagittarius", new Regex(@"(?i)sag")),
-                ("Spriggan", new Regex(@"(?i)spr")),
-             } },
-            {"Light", new List<(String, Regex)>{
-                ("Alpha", new Regex(@"(?i)alp")),
-                ("Lich", new Regex(@"(?i)lic")),
-                ("Odin", new Regex(@"(?i)odi")),
-                ("Phoenix", new Regex(@"(?i)pho")),
-                ("Raiden", new Regex(@"(?i)rai")),
-                ("Shiva", new Regex(@"(?i)shi")),
-                ("Twintania", new Regex(@"(?i)twi")),
-                ("Zodiark", new Regex(@"(?i)zod")),
+            {"Dynamis", new List<(string, List<Regex>)>{
+                RegexesFor("Cuchulainn"),
+                RegexesFor("Golem"),
+                RegexesFor("Halicarnassus"),
+                RegexesFor("Kraken"),
+                RegexesFor("Maduin"),
+                RegexesFor("Marilith"),
+                RegexesFor("Rafflesia"),
+                RegexesFor("Seraph"),
              } },
         };
-        private static Dictionary<String, List<(String, Regex)>> JPWorldRegexes = new Dictionary<String, List<(String, Regex)>>{
-            {"Elemental", new List<(String, Regex)>{
-                ("Aegis", new Regex(@"(?i)aeg")),
-                ("Atomos", new Regex(@"(?i)ato")),
-                ("Carbuncle", new Regex(@"(?i)car")),
-                ("Garuda", new Regex(@"(?i)gar")),
-                ("Gungnir", new Regex(@"(?i)gun")),
-                ("Kujata", new Regex(@"(?i)kuj")),
-                ("Tonberry", new Regex(@"(?i)ton")),
-                ("Typhon", new Regex(@"(?i)typ")),
+        private static Dictionary<string, List<(string, List<Regex>)>> EUWorldRegexes = new Dictionary<string, List<(string, List<Regex>)>>{
+            {"Chaos", new List<(string, List<Regex>)>{
+                RegexesFor("Cerberus"),
+                RegexesFor("Louisoix"),
+                RegexesFor("Moogle"),
+                RegexesFor("Omega"),
+                RegexesFor("Phantom"),
+                RegexesFor("Ragnarok"),
+                RegexesFor("Sagittarius"),
+                RegexesFor("Spriggan"),
              } },
-            {"Gaia", new List<(String, Regex)>{
-                ("Alexander", new Regex(@"(?i)ale")),
-                ("Bahamut", new Regex(@"(?i)bah")),
-                ("Durandal", new Regex(@"(?i)dur")),
-                ("Fenrir", new Regex(@"(?i)fen")),
-                ("Ifrit", new Regex(@"(?i)ifr")),
-                ("Ridill", new Regex(@"(?i)rid")),
-                ("Tiamat", new Regex(@"(?i)tia")),
-                ("Ultima", new Regex(@"(?i)ult")),
-             } },
-            {"Mana", new List<(String, Regex)>{
-                ("Anima", new Regex(@"(?i)ani")),
-                ("Asura", new Regex(@"(?i)asu")),
-                ("Chocobo", new Regex(@"(?i)cho")),
-                ("Hades", new Regex(@"(?i)had")),
-                ("Ixion", new Regex(@"(?i)ix")),
-                ("Masamune", new Regex(@"(?i)mas")),
-                ("Pandaemonium", new Regex(@"(?i)pan")),
-                ("Titan", new Regex(@"(?i)tit")),
-             } },
-            {"Meteor", new List<(String, Regex)>{
-                ("Belias", new Regex(@"(?i)bel")),
-                ("Mandragora", new Regex(@"(?i)man")),
-                ("Ramuh", new Regex(@"(?i)ram")),
-                ("Shinryu", new Regex(@"(?i)shi")),
-                ("Unicorn", new Regex(@"(?i)uni")),
-                ("Valefor", new Regex(@"(?i)val")),
-                ("Yojimbo", new Regex(@"(?i)yoj")),
-                ("Zeromus", new Regex(@"(?i)zer")),
+            {"Light", new List<(string, List<Regex>)>{
+                RegexesFor("Alpha"),
+                RegexesFor("Lich"),
+                RegexesFor("Odin"),
+                RegexesFor("Phoenix"),
+                RegexesFor("Raiden"),
+                RegexesFor("Shiva"),
+                RegexesFor("Twintania"),
+                RegexesFor("Zodiark"),
              } },
         };
-        private static Dictionary<String, List<(String, Regex)>> OEWorldRegexes = new Dictionary<String, List<(String, Regex)>>{
-            {"Materia", new List<(String, Regex)>{
-                ("Bismarck", new Regex(@"(?i)bis")),
-                ("Ravana", new Regex(@"(?i)rav")),
-                ("Sephirot", new Regex(@"(?i)sep")),
-                ("Sophia", new Regex(@"(?i)sop")),
-                ("Zurvan", new Regex(@"(?i)zur")),
+        private static Dictionary<string, List<(string, List<Regex>)>> JPWorldRegexes = new Dictionary<string, List<(string, List<Regex>)>>{
+            {"Elemental", new List<(string, List<Regex>)>{
+                RegexesFor("Aegis"),
+                RegexesFor("Atomos"),
+                RegexesFor("Carbuncle"),
+                RegexesFor("Garuda"),
+                RegexesFor("Gungnir"),
+                RegexesFor("Kujata"),
+                RegexesFor("Tonberry"),
+                RegexesFor("Typhon"),
+             } },
+            {"Gaia", new List<(string, List<Regex>)>{
+                RegexesFor("Alexander"),
+                RegexesFor("Bahamut"),
+                RegexesFor("Durandal"),
+                RegexesFor("Fenrir"),
+                RegexesFor("Ifrit"),
+                RegexesFor("Ridill"),
+                RegexesFor("Tiamat"),
+                RegexesFor("Ultima"),
+             } },
+            {"Mana", new List<(string, List<Regex>)>{
+                RegexesFor("Anima"),
+                RegexesFor("Asura"),
+                RegexesFor("Chocobo"),
+                RegexesFor("Hades"),
+                RegexesFor("Ixion"),
+                RegexesFor("Masamune"),
+                RegexesFor("Pandaemonium"),
+                RegexesFor("Titan"),
+             } },
+            {"Meteor", new List<(string, List<Regex>)>{
+                RegexesFor("Belias"),
+                RegexesFor("Mandragora"),
+                RegexesFor("Ramuh"),
+                RegexesFor("Shinryu"),
+                RegexesFor("Unicorn"),
+                RegexesFor("Valefor"),
+                RegexesFor("Yojimbo"),
+                RegexesFor("Zeromus"),
+             } },
+        };
+        private static Dictionary<string, List<(string, List<Regex>)>> OEWorldRegexes = new Dictionary<string, List<(string, List<Regex>)>>{
+            {"Materia", new List<(string, List<Regex>)>{
+                RegexesFor("Bismarck"),
+                RegexesFor("Ravana"),
+                RegexesFor("Sephirot"),
+                RegexesFor("Sophia"),
+                RegexesFor("Zurvan"),
              } },
         };
 
         public IReadOnlyCollection<HuntRelay> messageHistory { get { return messageHistory_; } }
-        private Dictionary<String, List<(String, Regex)>> currentRegion = NAWorldRegexes;
+        private Dictionary<string, List<(string, List<Regex>)>> currentRegion = NAWorldRegexes;
         public void OnLogin()
         {
             var regionId = Plugin.PlayerState.CurrentWorld.Value.DataCenter.Value.Region.RowId;
@@ -168,20 +295,22 @@ namespace Rerelay
         private static List<TextPayload> TextPayloadsWithoutMapText(List<Payload> payloads)
         {
             bool inLink = false;
-            List<TextPayload> filtered = new List<TextPayload>(); 
+            List<TextPayload> filtered = new List<TextPayload>();
             foreach (Payload p in payloads)
             {
                 if (p is TextPayload && !inLink)
                 {
                     filtered.Add((TextPayload)p);
-                } else if (p is MapLinkPayload)
+                }
+                else if (p is MapLinkPayload)
                 {
                     inLink = true;
-                } else if (p.Equals(RawPayload.LinkTerminator))
+                }
+                else if (p.Equals(RawPayload.LinkTerminator))
                 {
                     inLink = false;
                 }
-                    
+
             }
             return filtered;
         }
@@ -195,18 +324,19 @@ namespace Rerelay
                 return;
             }
 
-            var messageText = 
+            var messageText =
                 TextPayloadsWithoutMapText(messageString.Payloads)
                 .Aggregate("", (t, p) => { if (p is not null) { t += p.Text; } return t; });
+            // Ignore '... was just killed.' messages from Sonar.
             Plugin.Log.Information(messageText);
             bool isTrain = HuntTrainRegex.IsMatch(messageText);
-            String? dc = null;
-            String? world = null;
+            string? dc = null;
+            string? world = null;
             foreach (var kvp in currentRegion)
             {
                 foreach (var tp in kvp.Value)
                 {
-                    if (tp.Item2.IsMatch(messageText))
+                    if (tp.Item2.Any(r => r.IsMatch(messageText)))
                     {
                         world = tp.Item1;
                         dc = kvp.Key;

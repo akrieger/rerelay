@@ -38,6 +38,7 @@ public class MainWindow : Window, IDisposable
 
     private int currentItem = -1;
     private int renderedItems = 0;
+    private HuntRelay? selectedRelay;
     public override void Draw()
     {
         bool useLatest = currentItem == -1;
