@@ -49,6 +49,7 @@ namespace Rerelay
     {
         private static Regex HuntTrainRegex = Constants.FancyRegex("train");
         private static Regex FateRegex = Constants.FancyRegex("fate");
+        internal static Regex KilledRegex = Constants.FancyRegex("killed");
 
         public IReadOnlyCollection<HuntRelay> messageHistory { get { return messageHistory_; } }
 
@@ -93,34 +94,40 @@ namespace Rerelay
             var messageText =
                 TextPayloadsWithoutMapText(messageString.Payloads)
                 .Aggregate("", (t, p) => { if (p is not null) { t += p.Text; } return t; });
+
             // Ignore '... was just killed.' messages from Sonar.
+            if (KilledRegex.IsMatch(messageText))
+            {
+                return;
+            }
+
             Plugin.Log.Information(messageText);
             bool isTrain = HuntTrainRegex.IsMatch(messageText);
             bool isFate = FateRegex.IsMatch(messageText);
-            string? dc = null;
+            string? datacenter = null;
             string? world = null;
-            foreach (var kvp in currentRegion)
+            foreach (var (dc, worldRegexes) in currentRegion)
             {
-                foreach (var tp in kvp.Value)
+                foreach (var (w, regexes) in worldRegexes)
                 {
-                    if (tp.Item2.Any(r => r.IsMatch(messageText)))
+                    if (regexes.Any(worldRegex => worldRegex.IsMatch(messageText)))
                     {
-                        world = tp.Item1;
-                        dc = kvp.Key;
+                        world = w;
+                        datacenter = dc;
                     }
                 }
             }
 
-            if (dc != null && world != null)
+            if (datacenter != null && world != null)
             {
                 messageHistory_.AddFirst(new HuntRelay
                 {
                     type = isTrain ? HuntRelay.RelayType.Train : isFate ? HuntRelay.RelayType.Fate : HuntRelay.RelayType.S,
-                    dc = dc,
+                    dc = datacenter,
                     world = world,
                     flag = (MapLinkPayload)p,
                     original = messageString,
-                    when = DateTime.Now.ToShortTimeString(),
+                    when = DateTime.Now.ToString("T"),
                     seqId = HuntRelay.nextSeqId++,
                 });
             }

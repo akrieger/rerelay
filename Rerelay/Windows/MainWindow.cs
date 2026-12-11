@@ -20,6 +20,9 @@ namespace Rerelay.Windows;
 public class MainWindow : Window, IDisposable
 {
     private readonly Plugin plugin;
+    private bool isEditing = false;
+    private HuntRelay? selectedRelay;
+    private HuntRelay.RelayType selectedRelayType;
 
     public MainWindow(Plugin plugin)
         : base("Re-Relay", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
@@ -35,7 +38,10 @@ public class MainWindow : Window, IDisposable
 
     public void Dispose() { }
 
-    private HuntRelay? selectedRelay;
+    private static float TypeColumnWidth = 35;
+    private static float DCColumnWidth = 75;
+    private static float WorldColumnWidth = 100;
+    private static float TimeColumnWidth = 65;
     public override void Draw()
     {
         /*
@@ -56,6 +62,7 @@ public class MainWindow : Window, IDisposable
             if (useLatest)
             {
                 selectedRelay = null;
+                isEditing = true;
             }
         }
 
@@ -73,7 +80,7 @@ public class MainWindow : Window, IDisposable
                 ImGui.SameLine();
                 ImGui.Text("History size");
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(45.0f);
+                ImGui.SetNextItemWidth(ImGui.CalcTextSize("100").X);
                 if (ImGui.InputUInt("##historysize", ref histSize, flags: ImGuiInputTextFlags.AlwaysOverwrite | ImGuiInputTextFlags.EnterReturnsTrue))
                 {
                     plugin.Configuration.RelayHistorySize = histSize;
@@ -86,10 +93,10 @@ public class MainWindow : Window, IDisposable
 
                 using (var historyTable = ImRaii.Table("MessageHistoryTable", 5, flags: ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersV))
                 {
-                    ImGui.TableSetupColumn("Type", initWidthOrWeight: 50);
-                    ImGui.TableSetupColumn("DC", initWidthOrWeight: 100);
-                    ImGui.TableSetupColumn("World", initWidthOrWeight: 135);
-                    ImGui.TableSetupColumn("Time", initWidthOrWeight: 85);
+                    ImGui.TableSetupColumn("Type", initWidthOrWeight: TypeColumnWidth * ImGuiHelpers.GlobalScale);
+                    ImGui.TableSetupColumn("DC", initWidthOrWeight: DCColumnWidth * ImGuiHelpers.GlobalScale);
+                    ImGui.TableSetupColumn("World", initWidthOrWeight: WorldColumnWidth * ImGuiHelpers.GlobalScale);
+                    ImGui.TableSetupColumn("Time", initWidthOrWeight: TimeColumnWidth * ImGuiHelpers.GlobalScale);
                     ImGui.TableSetupColumn("Original", flags: ImGuiTableColumnFlags.WidthStretch);
                     ImGui.TableHeadersRow();
                     int idx = 0;

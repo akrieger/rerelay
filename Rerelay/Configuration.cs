@@ -1,5 +1,6 @@
 using Dalamud.Configuration;
 using System;
+using System.Collections.Generic;
 
 namespace Rerelay;
 
@@ -7,9 +8,8 @@ namespace Rerelay;
 public class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 0;
-
-    public bool ShouldCaptureMessages { get; set; } = true;
-    public uint RelayHistorySize { get; set; } = 5;
+    public uint RelayHistorySize { get; set; } = 8;
+    public Dictionary<string, List<string>> CustomWorldRegexes { get; set; } = new Dictionary<string, List<string>>();
 
     // The below exists just to make saving less cumbersome
     public void Save()

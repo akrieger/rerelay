@@ -1,6 +1,7 @@
 using Dalamud.Game.Text;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -20,125 +21,112 @@ namespace Rerelay
             return new Regex(expandedRegex);
         }
 
-        private static List<Regex> FancyRegexList(string str)
-        {
-            return new List<Regex> { FancyRegex(str) };
-        }
-        internal static Regex HuntTrainRegex = FancyRegex("train");
-        internal static Regex FateRegex = FancyRegex("fate");
-
-        internal static Dictionary<string, List<Regex>> WorldRegexes = new Dictionary<string, List<Regex>> {
+        internal static readonly Dictionary<string, Regex> WorldRegexes = new Dictionary<string, Regex> {
             // NA
             // Aether
-            { "Adamantoise", FancyRegexList("ada") },
-            { "Cactuar", FancyRegexList("cac") },
-            { "Faerie", FancyRegexList("(fae") },
-            { "Gilgamesh", FancyRegexList("gil") },
-            { "Jenova", FancyRegexList("jen") },
-            { "Midgardsormr", FancyRegexList("mid") },
-            { "Sargatanas", FancyRegexList("sar") },
-            { "Siren", FancyRegexList("sir") },
+            { "Adamantoise", FancyRegex("ada") },
+            { "Cactuar", FancyRegex("cac") },
+            { "Faerie", FancyRegex("fae") },
+            { "Gilgamesh", FancyRegex("gil") },
+            { "Jenova", FancyRegex("jen") },
+            { "Midgardsormr", FancyRegex("mid") },
+            { "Sargatanas", FancyRegex("sar") },
+            { "Siren", FancyRegex("sir") },
             // Crystal
-            { "Balmung", FancyRegexList("bal") },
-            { "Brynhildr", FancyRegexList("bry") },
-            { "Coeurl", FancyRegexList("coe") },
-            { "Diabolos", FancyRegexList("dia") },
-            { "Goblin", FancyRegexList("gob") },
-            { "Malboro", FancyRegexList("mal") },
-            { "Mateus", FancyRegexList("mat") },
-            { "Zalera", FancyRegexList("zal") },
+            { "Balmung", FancyRegex("bal") },
+            { "Brynhildr", FancyRegex("bry") },
+            { "Coeurl", FancyRegex("coe") },
+            { "Diabolos", FancyRegex("dia") },
+            { "Goblin", FancyRegex("gob") },
+            { "Malboro", FancyRegex("mal") },
+            { "Mateus", FancyRegex("mat") },
+            { "Zalera", FancyRegex("zal") },
             // Primal
-            { "Behemoth", FancyRegexList("beh") },
-            { "Excalibur", FancyRegexList("exc") },
-            { "Exodus", FancyRegexList("exo") },
-            { "Famfrit", FancyRegexList("fam") },
-            { "Hyperion", FancyRegexList("hyp") },
-            { "Lamia", FancyRegexList("lam") },
-            { "Leviathan", FancyRegexList("lev") },
-            { "Ultros", FancyRegexList("ult") },
+            { "Behemoth", FancyRegex("beh") },
+            { "Excalibur", FancyRegex("exc") },
+            { "Exodus", FancyRegex("exo") },
+            { "Famfrit", FancyRegex("fam") },
+            { "Hyperion", FancyRegex("hyp") },
+            { "Lamia", FancyRegex("lam") },
+            { "Leviathan", FancyRegex("lev") },
+            { "Ultros", FancyRegex("ult") },
             // Dynamis
-            { "Cuchulainn", FancyRegexList("cuc") },
-            { "Golem", FancyRegexList("gol") },
-            { "Halicarnassus", FancyRegexList("hal") },
-            { "Kraken", FancyRegexList("kra") },
-            { "Maduin", FancyRegexList("mad") },
-            { "Marilith", FancyRegexList("mar") },
-            { "Rafflesia", FancyRegexList("raf") },
-            { "Seraph", FancyRegexList("ser") },
+            { "Cuchulainn", FancyRegex("cuc") },
+            { "Golem", FancyRegex("gol") },
+            { "Halicarnassus", FancyRegex("hal") },
+            { "Kraken", FancyRegex("kra") },
+            { "Maduin", FancyRegex("mad") },
+            { "Marilith", FancyRegex("mar") },
+            { "Rafflesia", FancyRegex("raf") },
+            { "Seraph", FancyRegex("ser") },
             // EU
             // Chaos
-            { "Cerberus", FancyRegexList("cer") },
-            { "Louisoix", FancyRegexList("lou") },
-            { "Moogle", FancyRegexList("moo") },
-            { "Omega", FancyRegexList("ome") },
-            { "Phantom", FancyRegexList("pha") },
-            { "Ragnarok", FancyRegexList("rag") },
-            { "Sagittarius", FancyRegexList("sag") },
-            { "Spriggan", FancyRegexList("spr") },
+            { "Cerberus", FancyRegex("cer") },
+            { "Louisoix", FancyRegex("lou") },
+            { "Moogle", FancyRegex("moo") },
+            { "Omega", FancyRegex("ome") },
+            { "Phantom", FancyRegex("pha") },
+            { "Ragnarok", FancyRegex("rag") },
+            { "Sagittarius", FancyRegex("sag") },
+            { "Spriggan", FancyRegex("spr") },
             // Light
-            { "Alpha", FancyRegexList("alp") },
-            { "Lich", FancyRegexList("lic") },
-            { "Odin", FancyRegexList("odi") },
-            { "Phoenix", FancyRegexList("pho") },
-            { "Raiden", FancyRegexList("rai") },
-            { "Shiva", FancyRegexList("shi") },
-            { "Twintania", FancyRegexList("twi") },
-            { "Zodiark", FancyRegexList("zod") },
+            { "Alpha", FancyRegex("alp") },
+            { "Lich", FancyRegex("lic") },
+            { "Odin", FancyRegex("odi") },
+            { "Phoenix", FancyRegex("pho") },
+            { "Raiden", FancyRegex("rai") },
+            { "Shiva", FancyRegex("shi") },
+            { "Twintania", FancyRegex("twi") },
+            { "Zodiark", FancyRegex("zod") },
             // JP
             // Elemental
-            { "Aegis", FancyRegexList("aeg") },
-            { "Atomos", FancyRegexList("ato") },
-            { "Carbuncle", FancyRegexList("car") },
-            { "Garuda", FancyRegexList("gar") },
-            { "Gungnir", FancyRegexList("gun") },
-            { "Kujata", FancyRegexList("kuj") },
-            { "Tonberry", FancyRegexList("ton") },
-            { "Typhon", FancyRegexList("typ") },
+            { "Aegis", FancyRegex("aeg") },
+            { "Atomos", FancyRegex("ato") },
+            { "Carbuncle", FancyRegex("car") },
+            { "Garuda", FancyRegex("gar") },
+            { "Gungnir", FancyRegex("gun") },
+            { "Kujata", FancyRegex("kuj") },
+            { "Tonberry", FancyRegex("ton") },
+            { "Typhon", FancyRegex("typ") },
             // Gaia
-            { "Alexander", FancyRegexList("ale") },
-            { "Bahamut", FancyRegexList("bah") },
-            { "Durandal", FancyRegexList("dur") },
-            { "Fenrir", FancyRegexList("fen") },
-            { "Ifrit", FancyRegexList("ifr") },
-            { "Ridill", FancyRegexList("rid") },
-            { "Tiamat", FancyRegexList("tia") },
-            { "Ultima", FancyRegexList("ult") },
+            { "Alexander", FancyRegex("ale") },
+            { "Bahamut", FancyRegex("bah") },
+            { "Durandal", FancyRegex("dur") },
+            { "Fenrir", FancyRegex("fen") },
+            { "Ifrit", FancyRegex("ifr") },
+            { "Ridill", FancyRegex("rid") },
+            { "Tiamat", FancyRegex("tia") },
+            { "Ultima", FancyRegex("ult") },
             // Mana
-            { "Anima", FancyRegexList("ani") },
-            { "Asura", FancyRegexList("asu") },
-            { "Chocobo", FancyRegexList("cho") },
-            { "Hades", FancyRegexList("had") },
-            { "Ixion", FancyRegexList("ix") }, // Only ix gets the special privilege of having a two character regex.
-            { "Masamune", FancyRegexList("mas") },
-            { "Pandaemonium", FancyRegexList("pan") },
-            { "Titan", FancyRegexList("tit") },
+            { "Anima", FancyRegex("ani") },
+            { "Asura", FancyRegex("asu") },
+            { "Chocobo", FancyRegex("cho") },
+            { "Hades", FancyRegex("had") },
+            { "Ixion", FancyRegex("ix") }, // Only ix gets the special privilege of having a two character regex.
+            { "Masamune", FancyRegex("mas") },
+            { "Pandaemonium", FancyRegex("pan") },
+            { "Titan", FancyRegex("tit") },
             // Meteor
-            { "Belias", FancyRegexList("bel") },
-            { "Mandragora", FancyRegexList("man") },
-            { "Ramuh", FancyRegexList("ram") },
-            { "Shinryu", FancyRegexList("shi") },
-            { "Unicorn", FancyRegexList("uni") },
-            { "Valefor", FancyRegexList("val") },
-            { "Yojimbo", FancyRegexList("yoj") },
-            { "Zeromus", FancyRegexList("zer") },
+            { "Belias", FancyRegex("bel") },
+            { "Mandragora", FancyRegex("man") },
+            { "Ramuh", FancyRegex("ram") },
+            { "Shinryu", FancyRegex("shi") },
+            { "Unicorn", FancyRegex("uni") },
+            { "Valefor", FancyRegex("val") },
+            { "Yojimbo", FancyRegex("yoj") },
+            { "Zeromus", FancyRegex("zer") },
             // OE
             // Materia
-            { "Bismarck", FancyRegexList("bis") },
-            { "Ravana", FancyRegexList("rav") },
-            { "Sephirot", FancyRegexList("sep") },
-            { "Sophia", FancyRegexList("sop") },
-            { "Zurvan", FancyRegexList("zur") },
+            { "Bismarck", FancyRegex("bis") },
+            { "Ravana", FancyRegex("rav") },
+            { "Sephirot", FancyRegex("sep") },
+            { "Sophia", FancyRegex("sop") },
+            { "Zurvan", FancyRegex("zur") },
         };
-        internal IReadOnlyCollection<string> WorldNames
-        {
-            get
-            {
-                return WorldRegexes.Keys;
-            }
-        }
+
         private static (string, List<Regex>) RegexesFor(string world)
         {
-            return (world, Constants.WorldRegexes.GetValueOrDefault(world)!);
+            return (world, new List<Regex> { WorldRegexes.GetValueOrDefault(world)! });
         }
 
         internal static readonly Dictionary<string, List<(string, List<Regex>)>> NAWorldRegexes = new Dictionary<string, List<(string, List<Regex>)>>{
@@ -256,5 +244,10 @@ namespace Rerelay
                 RegexesFor("Zurvan"),
              } },
         };
+        internal static readonly List<string> WorldNames = WorldRegexes.Keys.ToList();
+        internal static readonly List<string> NADCs = NAWorldRegexes.Keys.ToList();
+        internal static readonly List<string> EUDCs = EUWorldRegexes.Keys.ToList();
+        internal static readonly List<string> JPDCs = JPWorldRegexes.Keys.ToList();
+        internal static readonly List<string> OEDCs = OEWorldRegexes.Keys.ToList();
     }
 }
