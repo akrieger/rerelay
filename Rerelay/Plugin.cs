@@ -31,61 +31,72 @@ public sealed class Plugin : IDalamudPlugin
     public Configuration Configuration { get; init; }
 
     public readonly WindowSystem WindowSystem = new("Rerelay");
-    private ConfigWindow ConfigWindow { get; init; }
     private MainWindow MainWindow { get; init; }
-    IChatGui.OnHandleableChatMessageDelegate chatMessageDelegate { get; set; }
-    internal RelayHistory relayHistory { get; init; } = new RelayHistory();
+    internal RelayHistory relayHistory { get; init; }
 
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
-        ConfigWindow = new ConfigWindow(this);
         MainWindow = new MainWindow(this);
+        relayHistory = new RelayHistory(Configuration);
 
-        WindowSystem.AddWindow(ConfigWindow);
         WindowSystem.AddWindow(MainWindow);
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
             HelpMessage = "Open Re-Relay."
         });
-        CommandManager.AddHandler(ConfigCommandName, new CommandInfo(OnConfigCommand)
-        {
-            HelpMessage = "Open Re-Relay config window."
-        });
 
-        ClientState.Login += relayHistory.OnLogin;
-
-        chatMessageDelegate = relayHistory.HandleMessage;
-        ChatGui.ChatMessage += chatMessageDelegate;
+        ClientState.Login += OnLogin;
+        ChatGui.ChatMessage += OnChatMessage;
 
         // Tell the UI system that we want our windows to be drawn through the window system
         PluginInterface.UiBuilder.Draw += WindowSystem.Draw;
 
-        // This adds a button to the plugin installer entry of this plugin which allows
-        // toggling the display status of the configuration ui
-        PluginInterface.UiBuilder.OpenConfigUi += ToggleConfigUi;
-
         // Adds another button doing the same but for the main ui of the plugin
         PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
+
+        // This adds a button to the plugin installer entry of this plugin which allows
+        // toggling the display status of the configuration ui
+        // Silence the validation alert about needing a settings button/window.
+        PluginInterface.UiBuilder.OpenConfigUi += ToggleMainUi;
+    }
+    private void OnLogin()
+    {
+        var regionId = PlayerState.CurrentWorld.Value.DataCenter.Value.Region.RowId;
+        switch (regionId)
+        {
+            case 1: relayHistory.currentRegion = Constants.JPWorldRegexes; break;
+            case 2: relayHistory.currentRegion = Constants.NAWorldRegexes; break;
+            case 3: relayHistory.currentRegion = Constants.EUWorldRegexes; break;
+            case 4: relayHistory.currentRegion = Constants.OEWorldRegexes; break;
+            default:
+                Log.Warning($"Unknown region id {regionId}"); return;
+
+        }
+        Log.Information($"Setting region to {regionId}");
+    }
+
+    private void OnChatMessage(IHandleableChatMessage message)
+    {
+        relayHistory.ParseMessageForRelay(message.Message);
     }
 
     public void Dispose()
     {
         PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
-        PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfigUi;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
+        PluginInterface.UiBuilder.OpenConfigUi -= ToggleMainUi;
 
-        ClientState.Login -= relayHistory.OnLogin;
-        ChatGui.ChatMessage -= chatMessageDelegate;
+        ClientState.Login -= OnLogin;
+        ChatGui.ChatMessage -= OnChatMessage;
 
         CommandManager.RemoveHandler(CommandName);
         CommandManager.RemoveHandler(ConfigCommandName);
 
         WindowSystem.RemoveAllWindows();
 
-        ConfigWindow.Dispose();
         MainWindow.Dispose();
     }
 
@@ -93,11 +104,6 @@ public sealed class Plugin : IDalamudPlugin
     {
         ToggleMainUi();
     }
-    private void OnConfigCommand(string command, string args)
-    {
-        ToggleConfigUi();
-    }
 
-    public void ToggleConfigUi() => ConfigWindow.Toggle();
     public void ToggleMainUi() => MainWindow.Toggle();
 }

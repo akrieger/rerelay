@@ -1,9 +1,12 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Text.SeStringHandling;
+using Dalamud.Interface.ImGuiSeStringRenderer;
 using Dalamud.Interface.Textures;
+using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
+using FFXIVClientStructs.FFXIV.Client.UI;
 using Lumina.Excel.Sheets;
 using System;
 using System.Collections.Generic;
@@ -17,11 +20,8 @@ public class MainWindow : Window, IDisposable
 {
     private readonly Plugin plugin;
 
-    // We give this window a hidden ID using ##.
-    // The user will see "My Amazing Window" as window title,
-    // but for ImGui the ID is "My Amazing Window##With a hidden ID"
     public MainWindow(Plugin plugin)
-        : base("My Amazing Window##With a hidden ID", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
+        : base("Re-Relay", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
     {
         SizeConstraints = new WindowSizeConstraints
         {
@@ -34,66 +34,81 @@ public class MainWindow : Window, IDisposable
 
     public void Dispose() { }
 
-    private int currentItem = -1;
-    private int renderedItems = 0;
     private HuntRelay? selectedRelay;
     public override void Draw()
     {
-        bool useLatest = currentItem == -1;
+
+        bool useLatest = selectedRelay == null;
         if (ImGui.Checkbox("Use latest relay", ref useLatest))
         {
-            currentItem = useLatest ? -1 : -2;
+            if (useLatest)
+            {
+                selectedRelay = null;
+            }
         }
-
-        ImGui.SameLine();
 
         IReadOnlyCollection<HuntRelay> history = plugin.relayHistory.messageHistory;
 
-        if (ImGui.Button("Clear history"))
+        if (ImGui.CollapsingHeader("Relay History"))
         {
-            plugin.relayHistory.Clear();
-        }
-
-        using (var historyTable = ImRaii.Table("MessageHistoryTable", 5, flags: ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersV))
-        {
-            ImGui.TableSetupColumn("Type", initWidthOrWeight: 100);
-            ImGui.TableSetupColumn("DC", initWidthOrWeight: 100);
-            ImGui.TableSetupColumn("World", initWidthOrWeight: 200);
-            ImGui.TableSetupColumn("Time");
-            ImGui.TableSetupColumn("Original", flags: ImGuiTableColumnFlags.WidthStretch);
-            ImGui.TableHeadersRow();
-            int idx = 0;
-            if (history.Count != renderedItems && currentItem >= 0)
+            if (ImGui.BeginChild("##historychild"))
             {
-                // More messages came in, shift the selected row appropriately.
-                currentItem += history.Count - renderedItems;
-                renderedItems = history.Count;
-            }
-            foreach (HuntRelay relay in history)
-            {
-                ImGui.TableNextRow();
-                ImGui.TableNextColumn();
-                bool isSelected = currentItem == idx;
-                ImGui.PushID(idx);
-                if (ImGui.Selectable("##selectedRelay", ref isSelected, ImGuiSelectableFlags.AllowItemOverlap | ImGuiSelectableFlags.SpanAllColumns))
+                uint histSize = plugin.Configuration.RelayHistorySize;
+                if (ImGui.Button("Clear history"))
                 {
-                    currentItem = idx;
+                    plugin.relayHistory.Prune(0);
                 }
-                ImGui.SameLine(0.0f, 0.0f);
-                ImGui.Text(relay.type == HuntRelay.RelayType.S ? "S" : relay.type == HuntRelay.RelayType.Train ? "Train" : "Fate");
-                ImGui.TableNextColumn();
-                ImGui.Text(relay.dc);
-                ImGui.TableNextColumn();
-                ImGui.Text(relay.world);
-                ImGui.TableNextColumn();
-                ImGui.Text(relay.when);
-                ImGui.TableNextColumn();
-                ImGuiHelpers.SeStringWrapped(relay.original.EncodeWithNullTerminator());
-                ImGui.PopID();
-                ++idx;
+                ImGui.SameLine();
+                ImGui.Text("History size");
+                ImGui.SameLine();
+                ImGui.SetNextItemWidth(25.0f);
+                if (ImGui.InputUInt("##historysize", ref histSize, flags: ImGuiInputTextFlags.AlwaysOverwrite | ImGuiInputTextFlags.EnterReturnsTrue))
+                {
+                    plugin.Configuration.RelayHistorySize = histSize;
+                    if (histSize != 0)
+                    {
+                        plugin.relayHistory.Prune(histSize);
+                    }
+                    plugin.Configuration.Save();
+                }
+                
+                using (var historyTable = ImRaii.Table("MessageHistoryTable", 5, flags: ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersV))
+                {
+                    ImGui.TableSetupColumn("Type", initWidthOrWeight: 50);
+                    ImGui.TableSetupColumn("DC", initWidthOrWeight: 100);
+                    ImGui.TableSetupColumn("World", initWidthOrWeight: 125);
+                    ImGui.TableSetupColumn("Time", initWidthOrWeight: 75);
+                    ImGui.TableSetupColumn("Original", flags: ImGuiTableColumnFlags.WidthStretch);
+                    ImGui.TableHeadersRow();
+                    int idx = 0;
+                    foreach (HuntRelay relay in history)
+                    {
+                        ImGui.TableNextRow();
+                        ImGui.TableNextColumn();
+                        bool isSelected = relay == selectedRelay;
+                        ImGui.PushID(idx);
+                        if (ImGui.Selectable("##selectedRelay", ref isSelected, ImGuiSelectableFlags.AllowItemOverlap | ImGuiSelectableFlags.SpanAllColumns))
+                        {
+                            selectedRelay = relay;
+                        }
+                        ImGui.SameLine(0.0f, 0.0f);
+                        ImGui.Text(relay.type == HuntRelay.RelayType.S ? "S" : relay.type == HuntRelay.RelayType.Train ? "Train" : "Fate");
+                        ImGui.TableNextColumn();
+                        ImGui.Text(relay.dc);
+                        ImGui.TableNextColumn();
+                        ImGui.Text(relay.world);
+                        ImGui.TableNextColumn();
+                        ImGui.Text(relay.when);
+                        ImGui.TableNextColumn();
+                        SeStringDrawParams drawParams = new SeStringDrawParams();
+                        drawParams.WrapWidth = 9999.0f;
+                        ImGuiHelpers.SeStringWrapped(relay.original.EncodeWithNullTerminator(), style: drawParams);
+                        ImGui.PopID();
+                        ++idx;
+                    }
+                }
+                ImGui.EndChild();
             }
         }
-
-        ImGui.Spacing();
     }
 }
