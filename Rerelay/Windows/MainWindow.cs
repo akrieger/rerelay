@@ -8,6 +8,7 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using Lumina.Excel.Sheets;
+using Lumina.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -37,6 +38,16 @@ public class MainWindow : Window, IDisposable
     private HuntRelay? selectedRelay;
     public override void Draw()
     {
+        using (var relayTable = ImRaii.Table("RelayTable", 4))
+        {
+            HuntRelay? renderRelay = selectedRelay;
+            if (selectedRelay == null)
+            {
+                renderRelay = plugin.relayHistory.messageHistory.FirstOrNull();
+            }
+            string? selectedType = renderRelay?.type == HuntRelay.RelayType.S ? "S" : renderRelay?.type == HuntRelay.RelayType.Train ? "Train" : "Fate";
+            ImGui.Combo("##selectedType", ref selectedType, )
+        }
 
         bool useLatest = selectedRelay == null;
         if (ImGui.Checkbox("Use latest relay", ref useLatest))
@@ -71,7 +82,7 @@ public class MainWindow : Window, IDisposable
                     }
                     plugin.Configuration.Save();
                 }
-                
+
                 using (var historyTable = ImRaii.Table("MessageHistoryTable", 5, flags: ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersV))
                 {
                     ImGui.TableSetupColumn("Type", initWidthOrWeight: 50);
