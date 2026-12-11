@@ -38,6 +38,7 @@ public class MainWindow : Window, IDisposable
     private HuntRelay? selectedRelay;
     public override void Draw()
     {
+        /*
         using (var relayTable = ImRaii.Table("RelayTable", 4))
         {
             HuntRelay? renderRelay = selectedRelay;
@@ -48,7 +49,7 @@ public class MainWindow : Window, IDisposable
             string? selectedType = renderRelay?.type == HuntRelay.RelayType.S ? "S" : renderRelay?.type == HuntRelay.RelayType.Train ? "Train" : "Fate";
             ImGui.Combo("##selectedType", ref selectedType, )
         }
-
+        */
         bool useLatest = selectedRelay == null;
         if (ImGui.Checkbox("Use latest relay", ref useLatest))
         {
@@ -72,7 +73,7 @@ public class MainWindow : Window, IDisposable
                 ImGui.SameLine();
                 ImGui.Text("History size");
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(25.0f);
+                ImGui.SetNextItemWidth(45.0f);
                 if (ImGui.InputUInt("##historysize", ref histSize, flags: ImGuiInputTextFlags.AlwaysOverwrite | ImGuiInputTextFlags.EnterReturnsTrue))
                 {
                     plugin.Configuration.RelayHistorySize = histSize;
@@ -87,8 +88,8 @@ public class MainWindow : Window, IDisposable
                 {
                     ImGui.TableSetupColumn("Type", initWidthOrWeight: 50);
                     ImGui.TableSetupColumn("DC", initWidthOrWeight: 100);
-                    ImGui.TableSetupColumn("World", initWidthOrWeight: 125);
-                    ImGui.TableSetupColumn("Time", initWidthOrWeight: 75);
+                    ImGui.TableSetupColumn("World", initWidthOrWeight: 135);
+                    ImGui.TableSetupColumn("Time", initWidthOrWeight: 85);
                     ImGui.TableSetupColumn("Original", flags: ImGuiTableColumnFlags.WidthStretch);
                     ImGui.TableHeadersRow();
                     int idx = 0;

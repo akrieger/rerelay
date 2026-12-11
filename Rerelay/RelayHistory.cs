@@ -13,6 +13,7 @@ using System.Linq;
 using System.Reflection.Metadata.Ecma335;
 using System.Text;
 using System.Text.RegularExpressions;
+using static Rerelay.HuntRelay;
 
 namespace Rerelay
 {
@@ -27,6 +28,21 @@ namespace Rerelay
         public readonly string when { get; init; }
         public static int nextSeqId = 1;
         public readonly int seqId { get; init; }
+    }
+    internal static class RelayTypeExtensions
+    {
+        extension(RelayType type)
+        {
+            internal string ToString()
+            {
+                switch (type)
+                {
+                    case RelayType.Train: return "Train";
+                    case RelayType.Fate: return "Fate";
+                    default: return "S";
+                }
+            }
+        }
     }
 
     internal class RelayHistory
