@@ -9,6 +9,7 @@ using Lumina.Excel;
 using Lumina.Excel.Sheets;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection.Metadata.Ecma335;
 using System.Text;
@@ -17,7 +18,7 @@ using static Rerelay.HuntRelay;
 
 namespace Rerelay
 {
-    internal readonly record struct HuntRelay
+    internal readonly record struct HuntRelay : IEquatable<HuntRelay>
     {
         public enum RelayType { S, Train, Fate }
         public readonly RelayType type { get; init; }
@@ -28,7 +29,19 @@ namespace Rerelay
         public readonly string when { get; init; }
         public static int nextSeqId = 1;
         public readonly int seqId { get; init; }
+
+        public bool Equals(HuntRelay? rhs)
+        {
+            if (rhs is null)
+            {
+                return false;
+            }
+            return seqId == rhs.Value.seqId;
+        }
+
+        public override int GetHashCode() {  return seqId.GetHashCode(); }
     }
+
     internal static class RelayTypeExtensions
     {
         extension(RelayType type)
@@ -53,13 +66,26 @@ namespace Rerelay
 
         public IReadOnlyCollection<HuntRelay> messageHistory { get { return messageHistory_; } }
 
-        public Dictionary<string, List<(string, List<Regex>)>> currentRegion = Constants.NAWorldRegexes;
+        public Dictionary<string, List<(string, List<Regex>)>> currentRegion { get; private set; }
+        public List<string> currentRegionDCs { get; private set; }
+        public List<string> currentRegionWorlds { get; private set; }
 
         private Configuration Configuration { get; init; }
 
         public RelayHistory(Configuration configuration)
         {
             Configuration = configuration;
+            SetCurrentRegion(Constants.NAWorldRegexes);
+        }
+
+        [MemberNotNull(nameof(currentRegion))]
+        [MemberNotNull(nameof(currentRegionDCs))]
+        [MemberNotNull(nameof(currentRegionWorlds))]
+        public void SetCurrentRegion(Dictionary<string, List<(string, List<Regex>)>> region)
+        {
+            currentRegion = region;
+            currentRegionDCs = currentRegion.Keys.ToList();
+            currentRegionWorlds = currentRegion.Values.SelectMany(kvp => kvp.Select(tp => tp.Item1)).ToList();
         }
         private static List<TextPayload> TextPayloadsWithoutMapText(List<Payload> payloads)
         {
