@@ -25,17 +25,19 @@ public class MainWindow : Window, IDisposable
         internal int dc = 0;
         internal int world = 0;
 
-        public HuntRelay? selectedRelay;
+        public HuntRelay? renderedRelay;
         internal List<string> typeStrings = new List<string> { "S", "Train", "Fate" };
         internal List<string> dcs = Constants.NADCs;
         internal List<string> worlds = Constants.WorldNames;
     }
-    
+
     private readonly Plugin plugin;
     private bool isEditing = false;
+    private HuntRelay? selectedRelay;
 
     private DropdownState dropdown = new DropdownState();
-    
+    private string messageFormat = "{type} {dc} {world} {flag}";
+
     public MainWindow(Plugin plugin)
         : base("Re-Relay", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
     {
@@ -50,65 +52,83 @@ public class MainWindow : Window, IDisposable
 
     public void Dispose() { }
 
-    private static float TypeColumnWidth = 35;
-    private static float DCColumnWidth = 75;
-    private static float WorldColumnWidth = 100;
-    private static float TimeColumnWidth = 75;
+    private static float TypeColumnWidth = 60;
+    private static float DCColumnWidth = 80;
+    private static float WorldColumnWidth = 125;
+    private static float TimeColumnWidth = 80;
 
     public override void Draw()
     {
-        using (var historyTable = ImRaii.Table("MessageHistoryTable", 3, flags: ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders))
+        using (var historyTable = ImRaii.Table("MessageHistoryTable", 5, flags: ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders))
         {
             ImGui.TableSetupColumn("##dropdownType", initWidthOrWeight: TypeColumnWidth * ImGuiHelpers.GlobalScale);
             ImGui.TableSetupColumn("##dropdownDC", initWidthOrWeight: DCColumnWidth * ImGuiHelpers.GlobalScale);
             ImGui.TableSetupColumn("##dropdownWorld", initWidthOrWeight: WorldColumnWidth * ImGuiHelpers.GlobalScale);
-            //ImGui.TableSetupColumn("##dropdownSendButton", initWidthOrWeight: TimeColumnWidth * ImGuiHelpers.GlobalScale);
-            //ImGui.TableSetupColumn("##dropdownFormat", flags: ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableSetupColumn("##dropdownSendButton", initWidthOrWeight: TimeColumnWidth * ImGuiHelpers.GlobalScale);
+            ImGui.TableSetupColumn("##dropdownFormat", flags: ImGuiTableColumnFlags.WidthStretch);
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
 
-            HuntRelay? renderRelay = null;
-            if (dropdown.selectedRelay == null && !isEditing)
+            if (!isEditing)
             {
-                renderRelay = plugin.relayHistory.messageHistory.FirstOrNull();
-            }
-            if (renderRelay is HuntRelay hr && hr != dropdown.selectedRelay)
-            {
-                dropdown.selectedRelay = hr;
-                dropdown.type = (int)hr.type;
-                dropdown.dc = dropdown.dcs.IndexOf(hr.dc);
-                dropdown.world = dropdown.worlds.IndexOf(hr.world);
+                HuntRelay? renderRelay = selectedRelay;
+                if (renderRelay == null)
+                {
+                    renderRelay = plugin.relayHistory.messageHistory.FirstOrNull();
+                }
+                if (renderRelay is HuntRelay hr && hr != dropdown.renderedRelay)
+                {
+                    dropdown.type = (int)hr.type;
+                    dropdown.dc = dropdown.dcs.IndexOf(hr.dc);
+                    dropdown.world = dropdown.worlds.IndexOf(hr.world);
+                }
             }
 
+            ImGui.SetNextItemWidth(-1);
             if (ImGui.Combo("##selectedType", ref dropdown.type, dropdown.typeStrings))
             {
-                dropdown.selectedRelay = null;
+                selectedRelay = null;
+                dropdown.renderedRelay = null;
                 isEditing = true;
             }
             ImGui.TableNextColumn();
 
+            ImGui.SetNextItemWidth(-1);
             if (ImGui.Combo("##selectedDC", ref dropdown.dc, dropdown.dcs))
             {
-                dropdown.selectedRelay = null;
+                selectedRelay = null;
+                dropdown.renderedRelay = null;
                 isEditing = true;
             }
             ImGui.TableNextColumn();
 
+            ImGui.SetNextItemWidth(-1);
             if (ImGui.Combo("##selectedWorld", ref dropdown.world, dropdown.worlds))
             {
-                dropdown.selectedRelay = null;
+                selectedRelay = null;
+                dropdown.renderedRelay = null;
                 isEditing = true;
             }
+            ImGui.TableNextColumn();
+
+            if (ImGui.Button("Send it!"))
+            {
+                //Plugin.Log.Information()
+            }
+            ImGui.TableNextColumn();
+
+            ImGui.InputText("##messageFormat", ref messageFormat);
             ImGui.TableNextColumn();
         }
 
-        bool useLatest = dropdown.selectedRelay == null && !isEditing;
+        bool useLatest = selectedRelay == null && !isEditing;
         if (ImGui.Checkbox("Use latest relay", ref useLatest))
         {
             isEditing = !useLatest;
             if (useLatest)
             {
-                dropdown.selectedRelay = null;
+                selectedRelay = null;
+                dropdown.renderedRelay = null;
             }
         }
 
@@ -150,12 +170,12 @@ public class MainWindow : Window, IDisposable
                     {
                         ImGui.TableNextRow();
                         ImGui.TableNextColumn();
-                        bool isSelected = relay == dropdown.selectedRelay;
+                        bool isSelected = relay == selectedRelay;
                         ImGui.PushID(idx);
                         if (ImGui.Selectable("##selectedRelay", ref isSelected, ImGuiSelectableFlags.AllowItemOverlap | ImGuiSelectableFlags.SpanAllColumns))
                         {
                             isEditing = false;
-                            dropdown.selectedRelay = relay;
+                            selectedRelay = relay;
                         }
                         ImGui.SameLine(0.0f, 0.0f);
                         ImGui.Text(relay.type == HuntRelay.RelayType.S ? "S" : relay.type == HuntRelay.RelayType.Train ? "Train" : "Fate");
