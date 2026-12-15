@@ -25,7 +25,6 @@ public class MainWindow : Window, IDisposable
         internal int dc = 0;
         internal int world = 0;
 
-        public HuntRelay? renderedRelay;
         internal List<string> typeStrings = new List<string> { "S", "Train", "Fate" };
         internal List<string> dcs = Constants.NADCs;
         internal List<string> worlds = Constants.WorldNames;
@@ -76,7 +75,7 @@ public class MainWindow : Window, IDisposable
                 {
                     renderRelay = plugin.relayHistory.messageHistory.FirstOrNull();
                 }
-                if (renderRelay is HuntRelay hr && hr != dropdown.renderedRelay)
+                if (renderRelay is HuntRelay hr)
                 {
                     dropdown.type = (int)hr.type;
                     dropdown.dc = dropdown.dcs.IndexOf(hr.dc);
@@ -88,7 +87,6 @@ public class MainWindow : Window, IDisposable
             if (ImGui.Combo("##selectedType", ref dropdown.type, dropdown.typeStrings))
             {
                 selectedRelay = null;
-                dropdown.renderedRelay = null;
                 isEditing = true;
             }
             ImGui.TableNextColumn();
@@ -97,7 +95,6 @@ public class MainWindow : Window, IDisposable
             if (ImGui.Combo("##selectedDC", ref dropdown.dc, dropdown.dcs))
             {
                 selectedRelay = null;
-                dropdown.renderedRelay = null;
                 isEditing = true;
             }
             ImGui.TableNextColumn();
@@ -106,7 +103,6 @@ public class MainWindow : Window, IDisposable
             if (ImGui.Combo("##selectedWorld", ref dropdown.world, dropdown.worlds))
             {
                 selectedRelay = null;
-                dropdown.renderedRelay = null;
                 isEditing = true;
             }
             ImGui.TableNextColumn();
@@ -128,7 +124,6 @@ public class MainWindow : Window, IDisposable
             if (useLatest)
             {
                 selectedRelay = null;
-                dropdown.renderedRelay = null;
             }
         }
 
@@ -174,8 +169,10 @@ public class MainWindow : Window, IDisposable
                         ImGui.PushID(idx);
                         if (ImGui.Selectable("##selectedRelay", ref isSelected, ImGuiSelectableFlags.AllowItemOverlap | ImGuiSelectableFlags.SpanAllColumns))
                         {
-                            isEditing = false;
                             selectedRelay = relay;
+                            dropdown.type = (int)relay.type;
+                            dropdown.dc = dropdown.dcs.IndexOf(relay.dc);
+                            dropdown.world = dropdown.worlds.IndexOf(relay.world);
                         }
                         ImGui.SameLine(0.0f, 0.0f);
                         ImGui.Text(relay.type == HuntRelay.RelayType.S ? "S" : relay.type == HuntRelay.RelayType.Train ? "Train" : "Fate");

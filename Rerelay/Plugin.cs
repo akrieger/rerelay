@@ -26,7 +26,6 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
 
     private const string CommandName = "/rere";
-    private const string ConfigCommandName = "/rereconfig";
 
     public Configuration Configuration { get; init; }
 
@@ -62,6 +61,7 @@ public sealed class Plugin : IDalamudPlugin
         // Silence the validation alert about needing a settings button/window.
         PluginInterface.UiBuilder.OpenConfigUi += ToggleMainUi;
     }
+
     private void OnLogin()
     {
         var regionId = PlayerState.CurrentWorld.Value.DataCenter.Value.Region.RowId;
@@ -93,7 +93,6 @@ public sealed class Plugin : IDalamudPlugin
         ChatGui.ChatMessage -= OnChatMessage;
 
         CommandManager.RemoveHandler(CommandName);
-        CommandManager.RemoveHandler(ConfigCommandName);
 
         WindowSystem.RemoveAllWindows();
 
