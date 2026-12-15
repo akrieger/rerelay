@@ -67,10 +67,30 @@ public sealed class Plugin : IDalamudPlugin
         var regionId = PlayerState.CurrentWorld.Value.DataCenter.Value.Region.RowId;
         switch (regionId)
         {
-            case 1: relayHistory.SetCurrentRegion(Constants.JPWorldRegexes); break;
-            case 2: relayHistory.SetCurrentRegion(Constants.NAWorldRegexes); break;
-            case 3: relayHistory.SetCurrentRegion(Constants.EUWorldRegexes); break;
-            case 4: relayHistory.SetCurrentRegion(Constants.OEWorldRegexes); break;
+            case 1:
+                {
+                    relayHistory.SetCurrentRegion(Constants.JPWorldRegexes);
+                    MainWindow.SetCurrentRegion(Constants.JPWorldRegexes);
+                    break;
+                }
+            case 2:
+                {
+                    relayHistory.SetCurrentRegion(Constants.NAWorldRegexes);
+                    MainWindow.SetCurrentRegion(Constants.NAWorldRegexes);
+                    break;
+                }
+            case 3:
+                {
+                    relayHistory.SetCurrentRegion(Constants.EUWorldRegexes);
+                    MainWindow.SetCurrentRegion(Constants.EUWorldRegexes);
+                    break;
+                }
+            case 4:
+                {
+                    relayHistory.SetCurrentRegion(Constants.OEWorldRegexes);
+                    MainWindow.SetCurrentRegion(Constants.OEWorldRegexes);
+                    break;
+                }
             default:
                 Log.Warning($"Unknown region id {regionId}"); return;
 

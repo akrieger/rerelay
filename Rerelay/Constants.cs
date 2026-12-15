@@ -244,10 +244,5 @@ namespace Rerelay
                 RegexesFor("Zurvan"),
              } },
         };
-        internal static readonly List<string> WorldNames = WorldRegexes.Keys.ToList();
-        internal static readonly List<string> NADCs = NAWorldRegexes.Keys.ToList();
-        internal static readonly List<string> EUDCs = EUWorldRegexes.Keys.ToList();
-        internal static readonly List<string> JPDCs = JPWorldRegexes.Keys.ToList();
-        internal static readonly List<string> OEDCs = OEWorldRegexes.Keys.ToList();
     }
 }

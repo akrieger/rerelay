@@ -11,30 +11,34 @@ using Lumina.Excel.Sheets;
 using Lumina.Extensions;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
+using System.Text.RegularExpressions;
 using static FFXIVClientStructs.FFXIV.Client.Game.CurrencyManager;
 
 namespace Rerelay.Windows;
 
 public class MainWindow : Window, IDisposable
 {
-    private class DropdownState
+    private struct DropdownState
     {
         internal int type = 0;
         internal int dc = 0;
-        internal int world = 0;
+        internal string world = "";
 
-        internal List<string> typeStrings = new List<string> { "S", "Train", "Fate" };
-        internal List<string> dcs = Constants.NADCs;
-        internal List<string> worlds = Constants.WorldNames;
+        public DropdownState() { }
     }
 
     private readonly Plugin plugin;
     private bool isEditing = false;
     private HuntRelay? selectedRelay;
 
-    private DropdownState dropdown = new DropdownState();
+    private List<string> typeStrings = new List<string> { "S", "Train", "Fate" };
+    private List<string> dcs;
+    private List<string> worlds;
+
+    private DropdownState dropdown;
     private string messageFormat = "{type} {dc} {world} {flag}";
 
     public MainWindow(Plugin plugin)
@@ -47,6 +51,25 @@ public class MainWindow : Window, IDisposable
         };
 
         this.plugin = plugin;
+        SetCurrentRegion(Constants.NAWorldRegexes);
+    }
+
+    [MemberNotNull(nameof(dcs))]
+    [MemberNotNull(nameof(worlds))]
+    public void SetCurrentRegion(Dictionary<string, List<(string, List<Regex>)>> region)
+    {
+        dropdown.type = 0;
+        dropdown.dc = 0;
+        dropdown.world = "";
+        dcs = region.Keys.ToList();
+        var worldsByDc = region.Select(kvp => kvp.Value.Select(tp => tp.Item1)).ToList();
+        worlds = new List<string>();
+        worlds.AddRange(worldsByDc[0]);
+        foreach (var worldsInDc in worldsByDc.GetRange(1, worldsByDc.Count - 1))
+        {
+            worlds.Add("----------------");
+            worlds.AddRange(worldsInDc);
+        }
     }
 
     public void Dispose() { }
@@ -78,13 +101,13 @@ public class MainWindow : Window, IDisposable
                 if (renderRelay is HuntRelay hr)
                 {
                     dropdown.type = (int)hr.type;
-                    dropdown.dc = dropdown.dcs.IndexOf(hr.dc);
-                    dropdown.world = dropdown.worlds.IndexOf(hr.world);
+                    dropdown.dc = dcs.IndexOf(hr.dc);
+                    dropdown.world = hr.world;
                 }
             }
 
             ImGui.SetNextItemWidth(-1);
-            if (ImGui.Combo("##selectedType", ref dropdown.type, dropdown.typeStrings))
+            if (ImGui.Combo("##selectedType", ref dropdown.type, typeStrings))
             {
                 selectedRelay = null;
                 isEditing = true;
@@ -92,7 +115,7 @@ public class MainWindow : Window, IDisposable
             ImGui.TableNextColumn();
 
             ImGui.SetNextItemWidth(-1);
-            if (ImGui.Combo("##selectedDC", ref dropdown.dc, dropdown.dcs))
+            if (ImGui.Combo("##selectedDC", ref dropdown.dc, dcs))
             {
                 selectedRelay = null;
                 isEditing = true;
@@ -100,10 +123,33 @@ public class MainWindow : Window, IDisposable
             ImGui.TableNextColumn();
 
             ImGui.SetNextItemWidth(-1);
-            if (ImGui.Combo("##selectedWorld", ref dropdown.world, dropdown.worlds))
+            if (ImGui.BeginCombo("##selectedWorld", dropdown.world))
             {
-                selectedRelay = null;
-                isEditing = true;
+                bool first = true;
+                foreach (var dcWorlds in Constants.NAWorldRegexes)
+                {
+                    if (!first)
+                    {
+                        ImGui.Separator();
+                    }
+                    foreach (var world in dcWorlds.Value.Select(tp => tp.Item1))
+                    {
+                        bool selected = world == dropdown.world;
+                        if (ImGui.Selectable(world, selected))
+                        {
+                            dropdown.world = world;
+                            selectedRelay = null;
+                            isEditing = true;
+                        }
+                        if (selected)
+                        {
+                            ImGui.SetItemDefaultFocus();
+                        }
+                    }
+
+                    first = false;
+                }
+                ImGui.EndCombo();
             }
             ImGui.TableNextColumn();
 
@@ -171,8 +217,8 @@ public class MainWindow : Window, IDisposable
                         {
                             selectedRelay = relay;
                             dropdown.type = (int)relay.type;
-                            dropdown.dc = dropdown.dcs.IndexOf(relay.dc);
-                            dropdown.world = dropdown.worlds.IndexOf(relay.world);
+                            dropdown.dc = dcs.IndexOf(relay.dc);
+                            dropdown.world = relay.world;
                         }
                         ImGui.SameLine(0.0f, 0.0f);
                         ImGui.Text(relay.type == HuntRelay.RelayType.S ? "S" : relay.type == HuntRelay.RelayType.Train ? "Train" : "Fate");
