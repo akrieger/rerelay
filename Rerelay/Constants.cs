@@ -21,7 +21,7 @@ namespace Rerelay
             return new Regex(expandedRegex);
         }
 
-        internal static readonly Dictionary<string, Regex> WorldRegexes = new Dictionary<string, Regex> {
+        internal static readonly Dictionary<string, Regex> DefaultWorldRegexes = new Dictionary<string, Regex> {
             // NA
             // Aether
             { "Adamantoise", FancyRegex("ada") },
@@ -122,127 +122,6 @@ namespace Rerelay
             { "Sephirot", FancyRegex("sep") },
             { "Sophia", FancyRegex("sop") },
             { "Zurvan", FancyRegex("zur") },
-        };
-
-        private static (string, List<Regex>) RegexesFor(string world)
-        {
-            return (world, new List<Regex> { WorldRegexes.GetValueOrDefault(world)! });
-        }
-
-        internal static readonly Dictionary<string, List<(string, List<Regex>)>> NAWorldRegexes = new Dictionary<string, List<(string, List<Regex>)>>{
-            {"Aether", new List<(string, List<Regex>)>{
-                RegexesFor("Adamantoise"),
-                RegexesFor("Cactuar"),
-                RegexesFor("Faerie"),
-                RegexesFor("Gilgamesh"),
-                RegexesFor("Jenova"),
-                RegexesFor("Midgardsormr"),
-                RegexesFor("Sargatanas"),
-                RegexesFor("Siren"),
-            } },
-            {"Crystal", new List<(string, List<Regex>)>{
-                RegexesFor("Balmung"),
-                RegexesFor("Brynhildr"),
-                RegexesFor("Coeurl"),
-                RegexesFor("Diabolos"),
-                RegexesFor("Goblin"),
-                RegexesFor("Malboro"),
-                RegexesFor("Mateus"),
-                RegexesFor("Zalera"),
-             } },
-            {"Primal", new List<(string, List<Regex>)>{
-                RegexesFor("Behemoth"),
-                RegexesFor("Excalibur"),
-                RegexesFor("Exodus"),
-                RegexesFor("Famfrit"),
-                RegexesFor("Hyperion"),
-                RegexesFor("Lamia"),
-                RegexesFor("Leviathan"),
-                RegexesFor("Ultros"),
-             } },
-            {"Dynamis", new List<(string, List<Regex>)>{
-                RegexesFor("Cuchulainn"),
-                RegexesFor("Golem"),
-                RegexesFor("Halicarnassus"),
-                RegexesFor("Kraken"),
-                RegexesFor("Maduin"),
-                RegexesFor("Marilith"),
-                RegexesFor("Rafflesia"),
-                RegexesFor("Seraph"),
-             } },
-        };
-        internal static Dictionary<string, List<(string, List<Regex>)>> EUWorldRegexes = new Dictionary<string, List<(string, List<Regex>)>>{
-            {"Chaos", new List<(string, List<Regex>)>{
-                RegexesFor("Cerberus"),
-                RegexesFor("Louisoix"),
-                RegexesFor("Moogle"),
-                RegexesFor("Omega"),
-                RegexesFor("Phantom"),
-                RegexesFor("Ragnarok"),
-                RegexesFor("Sagittarius"),
-                RegexesFor("Spriggan"),
-             } },
-            {"Light", new List<(string, List<Regex>)>{
-                RegexesFor("Alpha"),
-                RegexesFor("Lich"),
-                RegexesFor("Odin"),
-                RegexesFor("Phoenix"),
-                RegexesFor("Raiden"),
-                RegexesFor("Shiva"),
-                RegexesFor("Twintania"),
-                RegexesFor("Zodiark"),
-             } },
-        };
-        internal static Dictionary<string, List<(string, List<Regex>)>> JPWorldRegexes = new Dictionary<string, List<(string, List<Regex>)>>{
-            {"Elemental", new List<(string, List<Regex>)>{
-                RegexesFor("Aegis"),
-                RegexesFor("Atomos"),
-                RegexesFor("Carbuncle"),
-                RegexesFor("Garuda"),
-                RegexesFor("Gungnir"),
-                RegexesFor("Kujata"),
-                RegexesFor("Tonberry"),
-                RegexesFor("Typhon"),
-             } },
-            {"Gaia", new List<(string, List<Regex>)>{
-                RegexesFor("Alexander"),
-                RegexesFor("Bahamut"),
-                RegexesFor("Durandal"),
-                RegexesFor("Fenrir"),
-                RegexesFor("Ifrit"),
-                RegexesFor("Ridill"),
-                RegexesFor("Tiamat"),
-                RegexesFor("Ultima"),
-             } },
-            {"Mana", new List<(string, List<Regex>)>{
-                RegexesFor("Anima"),
-                RegexesFor("Asura"),
-                RegexesFor("Chocobo"),
-                RegexesFor("Hades"),
-                RegexesFor("Ixion"),
-                RegexesFor("Masamune"),
-                RegexesFor("Pandaemonium"),
-                RegexesFor("Titan"),
-             } },
-            {"Meteor", new List<(string, List<Regex>)>{
-                RegexesFor("Belias"),
-                RegexesFor("Mandragora"),
-                RegexesFor("Ramuh"),
-                RegexesFor("Shinryu"),
-                RegexesFor("Unicorn"),
-                RegexesFor("Valefor"),
-                RegexesFor("Yojimbo"),
-                RegexesFor("Zeromus"),
-             } },
-        };
-        internal static Dictionary<string, List<(string, List<Regex>)>> OEWorldRegexes = new Dictionary<string, List<(string, List<Regex>)>>{
-            {"Materia", new List<(string, List<Regex>)>{
-                RegexesFor("Bismarck"),
-                RegexesFor("Ravana"),
-                RegexesFor("Sephirot"),
-                RegexesFor("Sophia"),
-                RegexesFor("Zurvan"),
-             } },
         };
     }
 }

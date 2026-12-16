@@ -26,25 +26,34 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
 
     private const string CommandName = "/rere";
+    private const string ConfigCommandName = "/rereconfig";
 
     public Configuration Configuration { get; init; }
 
     public readonly WindowSystem WindowSystem = new("Rerelay");
     private MainWindow MainWindow { get; init; }
-    internal RelayHistory relayHistory { get; init; }
+    private ConfigWindow ConfigWindow { get; init; }
+    internal RelayHistory RelayHistory { get; init; }
 
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
         MainWindow = new MainWindow(this);
-        relayHistory = new RelayHistory(Configuration);
+        ConfigWindow = new ConfigWindow(this);
+        RelayHistory = new RelayHistory(Configuration);
 
         WindowSystem.AddWindow(MainWindow);
+        WindowSystem.AddWindow(ConfigWindow);
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
             HelpMessage = "Open Re-Relay."
+        });
+
+        CommandManager.AddHandler(ConfigCommandName, new CommandInfo(OnConfigCommand)
+        {
+            HelpMessage = "Open Re-Relay Config."
         });
 
         ClientState.Login += OnLogin;
@@ -67,30 +76,10 @@ public sealed class Plugin : IDalamudPlugin
         var regionId = PlayerState.CurrentWorld.Value.DataCenter.Value.Region.RowId;
         switch (regionId)
         {
-            case 1:
-                {
-                    relayHistory.SetCurrentRegion(Constants.JPWorldRegexes);
-                    MainWindow.SetCurrentRegion(Constants.JPWorldRegexes);
-                    break;
-                }
-            case 2:
-                {
-                    relayHistory.SetCurrentRegion(Constants.NAWorldRegexes);
-                    MainWindow.SetCurrentRegion(Constants.NAWorldRegexes);
-                    break;
-                }
-            case 3:
-                {
-                    relayHistory.SetCurrentRegion(Constants.EUWorldRegexes);
-                    MainWindow.SetCurrentRegion(Constants.EUWorldRegexes);
-                    break;
-                }
-            case 4:
-                {
-                    relayHistory.SetCurrentRegion(Constants.OEWorldRegexes);
-                    MainWindow.SetCurrentRegion(Constants.OEWorldRegexes);
-                    break;
-                }
+            case 1: SetRegion(Regions.JP); break;
+            case 2: SetRegion(Regions.NA); break;
+            case 3: SetRegion(Regions.EU); break;
+            case 4: SetRegion(Regions.OE); break;
             default:
                 Log.Warning($"Unknown region id {regionId}"); return;
 
@@ -98,9 +87,16 @@ public sealed class Plugin : IDalamudPlugin
         Log.Information($"Setting region to {regionId}");
     }
 
+    private void SetRegion(Region r)
+    {
+        RelayHistory.SetCurrentRegion(r);
+        MainWindow.SetCurrentRegion(r);
+        ConfigWindow.SetCurrentRegion(r);
+    }
+
     private void OnChatMessage(IHandleableChatMessage message)
     {
-        relayHistory.ParseMessageForRelay(message.Message);
+        RelayHistory.ParseMessageForRelay(message.Message);
     }
 
     public void Dispose()
@@ -113,6 +109,7 @@ public sealed class Plugin : IDalamudPlugin
         ChatGui.ChatMessage -= OnChatMessage;
 
         CommandManager.RemoveHandler(CommandName);
+        CommandManager.RemoveHandler(ConfigCommandName);
 
         WindowSystem.RemoveAllWindows();
 
@@ -124,5 +121,11 @@ public sealed class Plugin : IDalamudPlugin
         ToggleMainUi();
     }
 
+    private void OnConfigCommand(string command, string args)
+    {
+        ToggleConfigUi();
+    }
+
     public void ToggleMainUi() => MainWindow.Toggle();
+    public void ToggleConfigUi() => ConfigWindow.Toggle();
 }

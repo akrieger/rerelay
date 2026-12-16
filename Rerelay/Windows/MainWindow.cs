@@ -35,13 +35,12 @@ public class MainWindow : Window, IDisposable
     private HuntRelay? selectedRelay;
 
     private List<string> typeStrings = new List<string> { "S", "Train", "Fate" };
-    private List<string> dcs;
-    private List<string> worlds;
+    private Region currentRegion = Regions.NA;
 
     private DropdownState dropdown;
     private string messageFormat = "{type} {dc} {world} {flag}";
 
-    public MainWindow(Plugin plugin)
+    internal MainWindow(Plugin plugin)
         : base("Re-Relay", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
     {
         SizeConstraints = new WindowSizeConstraints
@@ -51,25 +50,16 @@ public class MainWindow : Window, IDisposable
         };
 
         this.plugin = plugin;
-        SetCurrentRegion(Constants.NAWorldRegexes);
+        SetCurrentRegion(Regions.NA);
     }
 
-    [MemberNotNull(nameof(dcs))]
-    [MemberNotNull(nameof(worlds))]
-    public void SetCurrentRegion(Dictionary<string, List<(string, List<Regex>)>> region)
+    [MemberNotNull(nameof(currentRegion))]
+    internal void SetCurrentRegion(Region r)
     {
         dropdown.type = 0;
         dropdown.dc = 0;
         dropdown.world = "";
-        dcs = region.Keys.ToList();
-        var worldsByDc = region.Select(kvp => kvp.Value.Select(tp => tp.Item1)).ToList();
-        worlds = new List<string>();
-        worlds.AddRange(worldsByDc[0]);
-        foreach (var worldsInDc in worldsByDc.GetRange(1, worldsByDc.Count - 1))
-        {
-            worlds.Add("----------------");
-            worlds.AddRange(worldsInDc);
-        }
+        currentRegion = r;
     }
 
     public void Dispose() { }
@@ -96,12 +86,12 @@ public class MainWindow : Window, IDisposable
                 HuntRelay? renderRelay = selectedRelay;
                 if (renderRelay == null)
                 {
-                    renderRelay = plugin.relayHistory.messageHistory.FirstOrNull();
+                    renderRelay = plugin.RelayHistory.messageHistory.FirstOrNull();
                 }
                 if (renderRelay is HuntRelay hr)
                 {
                     dropdown.type = (int)hr.type;
-                    dropdown.dc = dcs.IndexOf(hr.dc);
+                    dropdown.dc = currentRegion.dcs.IndexOf(hr.dc);
                     dropdown.world = hr.world;
                 }
             }
@@ -115,7 +105,7 @@ public class MainWindow : Window, IDisposable
             ImGui.TableNextColumn();
 
             ImGui.SetNextItemWidth(-1);
-            if (ImGui.Combo("##selectedDC", ref dropdown.dc, dcs))
+            if (ImGui.Combo("##selectedDC", ref dropdown.dc, currentRegion.dcs))
             {
                 selectedRelay = null;
                 isEditing = true;
@@ -126,13 +116,13 @@ public class MainWindow : Window, IDisposable
             if (ImGui.BeginCombo("##selectedWorld", dropdown.world))
             {
                 bool first = true;
-                foreach (var dcWorlds in Constants.NAWorldRegexes)
+                foreach (var dcWorlds in currentRegion.worldsForDc)
                 {
                     if (!first)
                     {
                         ImGui.Separator();
                     }
-                    foreach (var world in dcWorlds.Value.Select(tp => tp.Item1))
+                    foreach (var world in dcWorlds.Value)
                     {
                         bool selected = world == dropdown.world;
                         if (ImGui.Selectable(world, selected))
@@ -173,7 +163,7 @@ public class MainWindow : Window, IDisposable
             }
         }
 
-        IReadOnlyCollection<HuntRelay> history = plugin.relayHistory.messageHistory;
+        IReadOnlyCollection<HuntRelay> history = plugin.RelayHistory.messageHistory;
 
         if (ImGui.CollapsingHeader("Relay History"))
         {
@@ -182,7 +172,7 @@ public class MainWindow : Window, IDisposable
                 uint histSize = plugin.Configuration.RelayHistorySize;
                 if (ImGui.Button("Clear history"))
                 {
-                    plugin.relayHistory.Prune(0);
+                    plugin.RelayHistory.Prune(0);
                 }
                 ImGui.SameLine();
                 ImGui.Text("History size");
@@ -193,7 +183,7 @@ public class MainWindow : Window, IDisposable
                     plugin.Configuration.RelayHistorySize = histSize;
                     if (histSize != 0)
                     {
-                        plugin.relayHistory.Prune(histSize);
+                        plugin.RelayHistory.Prune(histSize);
                     }
                     plugin.Configuration.Save();
                 }
@@ -217,7 +207,7 @@ public class MainWindow : Window, IDisposable
                         {
                             selectedRelay = relay;
                             dropdown.type = (int)relay.type;
-                            dropdown.dc = dcs.IndexOf(relay.dc);
+                            dropdown.dc = currentRegion.dcs.IndexOf(relay.dc);
                             dropdown.world = relay.world;
                         }
                         ImGui.SameLine(0.0f, 0.0f);

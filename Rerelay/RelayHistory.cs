@@ -66,7 +66,7 @@ namespace Rerelay
 
         public IReadOnlyCollection<HuntRelay> messageHistory { get { return messageHistory_; } }
 
-        public Dictionary<string, List<(string, List<Regex>)>> currentRegion { get; private set; }
+        internal Region currentRegion { get; private set; }
         public List<string> currentRegionDCs { get; private set; }
         public List<string> currentRegionWorlds { get; private set; }
 
@@ -75,17 +75,17 @@ namespace Rerelay
         public RelayHistory(Configuration configuration)
         {
             Configuration = configuration;
-            SetCurrentRegion(Constants.NAWorldRegexes);
+            SetCurrentRegion(Regions.NA);
         }
 
         [MemberNotNull(nameof(currentRegion))]
         [MemberNotNull(nameof(currentRegionDCs))]
         [MemberNotNull(nameof(currentRegionWorlds))]
-        public void SetCurrentRegion(Dictionary<string, List<(string, List<Regex>)>> region)
+        internal void SetCurrentRegion(Region r)
         {
-            currentRegion = region;
-            currentRegionDCs = currentRegion.Keys.ToList();
-            currentRegionWorlds = currentRegion.Values.SelectMany(kvp => kvp.Select(tp => tp.Item1)).ToList();
+            currentRegion = r;
+            currentRegionDCs = currentRegion.WorldRegexes.Keys.ToList();
+            currentRegionWorlds = currentRegion.WorldRegexes.Values.SelectMany(kvp => kvp.Select(tp => tp.Item1)).ToList();
         }
         private static List<TextPayload> TextPayloadsWithoutMapText(List<Payload> payloads)
         {
@@ -132,7 +132,7 @@ namespace Rerelay
             bool isFate = FateRegex.IsMatch(messageText);
             string? datacenter = null;
             string? world = null;
-            foreach (var (dc, worldRegexes) in currentRegion)
+            foreach (var (dc, worldRegexes) in currentRegion.WorldRegexes)
             {
                 foreach (var (w, regexes) in worldRegexes)
                 {
