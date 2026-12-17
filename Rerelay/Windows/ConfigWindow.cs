@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
+using System.Text;
 
 namespace Rerelay.Windows;
 
@@ -36,6 +37,12 @@ internal class ConfigWindow : Window, IDisposable
 
     private static float TypeColumnWidth = 40;
     private static float WorldColumnWidth = 125;
+    private static float ChannelColumnWidth = 70;
+
+    private static char BoxedLetter(char c)
+    {
+        return (char)(SeIconChar.BoxedLetterA + (c - 'a'));
+    }
 
     public override void Draw()
     {
@@ -86,6 +93,14 @@ internal class ConfigWindow : Window, IDisposable
                 ImGui.Spacing();
 
                 ImGui.Text("Custom strings for {dc} and {world} substitution.");
+                var firstWorld = currentRegion.worldsForDc.FirstOrDefault().Value.FirstOrDefault("");
+                var sb = new StringBuilder();
+                for (int i = 0; i < Math.Min(3, firstWorld.Count()); i++)
+                {
+                    sb.Append(BoxedLetter(char.ToLower(firstWorld[i])));
+                }
+                var firstWorldBoxed = sb.ToString();
+                ImGui.Text($"For example, if you put {firstWorldBoxed} next to {firstWorld}, all relays for {firstWorld} will use {firstWorldBoxed} for {{world}}");
                 using (ImRaii.Table("##worldstrings", 2, ImGuiTableFlags.SizingFixedFit))
                 {
                     ImGui.TableSetupColumn("##dcworldoriginal", initWidthOrWeight: WorldColumnWidth * ImGuiHelpers.GlobalScale);
@@ -134,17 +149,64 @@ internal class ConfigWindow : Window, IDisposable
 
         if (ImGui.BeginTabItem("Sending"))
         {
+            ImGui.Text("Choose which chat channels to send relays to.");
+            ImGui.Text("Optionally also set a custom format for messages to that channel.");
+            ImGui.Text("Use any of the same tokens {type} {dc} {world} {flag}.");
+
+            ImGui.Spacing();
+
+            using (ImRaii.Table("##channels", 2, ImGuiTableFlags.SizingFixedFit))
+            {
+                ImGui.TableSetupColumn("##enabledchannelcolumn", initWidthOrWeight: ChannelColumnWidth * ImGuiHelpers.GlobalScale);
+                ImGui.TableSetupColumn("##channelformatcolumn", flags: ImGuiTableColumnFlags.WidthStretch);
+                foreach (var channel in Constants.chats)
+                {
+                    ImGui.PushID(channel);
+                    ImGui.TableNextRow();
+                    ImGui.TableNextColumn();
+                    bool enabled = configuration.EnabledChats.Contains(channel);
+                    if (ImGui.Checkbox(channel, ref enabled))
+                    {
+                        shouldSave = true;
+                        if (enabled)
+                        {
+                            configuration.EnabledChats.Add(channel);
+                        }
+                        else
+                        {
+                            configuration.EnabledChats.Remove(channel);
+                        }
+                    }
+                    ImGui.TableNextColumn();
+                    ImGui.SetNextItemWidth(-1.0f);
+                    string input;
+                    input = configuration.CustomChatFormats.GetValueOrDefault(channel, "");
+                    if (ImGui.InputText("##channelformat", ref input))
+                    {
+                        shouldSave = true;
+                        if (input.IsNullOrEmpty())
+                        {
+                            configuration.CustomChatFormats.Remove(channel);
+                        }
+                        else
+                        {
+                            configuration.CustomChatFormats[channel] = input;
+                            configuration.EnabledChats.Add(channel);
+                        }
+                    }
+                    ImGui.PopID();
+                }
+            }
+
             ImGui.EndTabItem();
         }
 
         if (ImGui.BeginTabItem("Parsing"))
         {
-            var boxedLetter = (char c) => (char)(SeIconChar.BoxedLetterA + (c - 'a'));
-
             ImGui.Text("Custom patterns for parsing hunt type, separated by commas.");
             ImGui.Text("Patterns are case insensitive and match FFXIV boxed letters as well.");
-            ImGui.Text($"Default patterns match any variation of lowercase, Uppercase, or {boxedLetter('b')}oxed text of the full string.");
-            ImGui.Text($"For example, to match {boxedLetter('b')}oA{boxedLetter('t')} for a hunt train, enter \"boat\" without quotes next to Fate.");
+            ImGui.Text($"Default patterns match any variation of lowercase, Uppercase, or {BoxedLetter('b')}oxed text of the full string.");
+            ImGui.Text($"For example, to match {BoxedLetter('b')}oA{BoxedLetter('t')} for a hunt train, enter \"boat\" without quotes next to Fate.");
             ImGui.Spacing();
             using (ImRaii.Table("##typestrings", 2, ImGuiTableFlags.SizingFixedFit))
             {
@@ -193,7 +255,7 @@ internal class ConfigWindow : Window, IDisposable
             ImGui.EndTabItem();
         }
 
-            ImGui.EndTabBar();
+        ImGui.EndTabBar();
 
         if (shouldSave)
         {

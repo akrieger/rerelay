@@ -20,6 +20,8 @@ public class Configuration : IPluginConfiguration
     public Dictionary<string, string> CustomDCStrings = new Dictionary<string, string>();
     public Dictionary<string, string> CustomWorldStrings = new Dictionary<string, string>();
 
+    public HashSet<string> EnabledChats = new HashSet<string>();
+    public Dictionary<string, string> CustomChatFormats = new Dictionary<string, string>();
     public Dictionary<string, string> CustomDCMessageFormats = new Dictionary<string, string>();
     public Dictionary<string, string> CustomWorldMessageFormats = new Dictionary<string, string>();
     public Dictionary<string, List<string>> CustomWorldRegexes = new Dictionary<string, List<string>>();
