@@ -71,7 +71,7 @@ public class MainWindow : Window, IDisposable
 
     public override void Draw()
     {
-        using (var historyTable = ImRaii.Table("MessageHistoryTable", 5, flags: ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders))
+        using (var historyTable = ImRaii.Table("MessageHistoryTable", 5, flags: ImGuiTableFlags.SizingFixedFit))
         {
             ImGui.TableSetupColumn("##dropdownType", initWidthOrWeight: TypeColumnWidth * ImGuiHelpers.GlobalScale);
             ImGui.TableSetupColumn("##dropdownDC", initWidthOrWeight: DCColumnWidth * ImGuiHelpers.GlobalScale);
@@ -143,12 +143,13 @@ public class MainWindow : Window, IDisposable
             }
             ImGui.TableNextColumn();
 
-            if (ImGui.Button("Send it!"))
+            if (ImGui.Button("Send it!", size: Constants.ImGuiFullWidth))
             {
                 //Plugin.Log.Information()
             }
             ImGui.TableNextColumn();
 
+            ImGui.SetNextItemWidth(-1.0f);
             ImGui.InputText("##messageFormat", ref messageFormat);
             ImGui.TableNextColumn();
         }

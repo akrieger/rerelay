@@ -2,6 +2,7 @@ using Dalamud.Game.Text;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -9,6 +10,8 @@ namespace Rerelay
 {
     internal class Constants
     {
+        internal static readonly Vector2 ImGuiFullWidth = new Vector2(-1.0f, 0.0f);
+
         // Makes a regex for the given lowercase string.
         // Matches any combination of fancy boxed letters, capital, or lowercase letters.
         internal static Regex FancyRegex(string str)
