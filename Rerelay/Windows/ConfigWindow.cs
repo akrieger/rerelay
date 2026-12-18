@@ -52,6 +52,14 @@ internal class ConfigWindow : Window, IDisposable
             return;
         }
 
+        var firstWorld = currentRegion.worldsForDc.FirstOrDefault().Value.FirstOrDefault("");
+        var sb = new StringBuilder();
+        for (int i = 0; i < Math.Min(3, firstWorld.Count()); i++)
+        {
+            sb.Append(BoxedLetter(char.ToLower(firstWorld[i])));
+        }
+        var firstWorldBoxed = sb.ToString();
+
         if (ImGui.BeginTabItem("Formatting"))
         {
             ImGui.Text("Customize the default message format for re-relaying hunts.");
@@ -61,87 +69,82 @@ internal class ConfigWindow : Window, IDisposable
             ImGui.SameLine();
             ImGui.SetNextItemWidth(-1.0f);
             shouldSave |= ImGui.InputText("##defaultmessagefmt", ref configuration.DefaultMessageFormat);
-            if (ImGui.CollapsingHeader("Advanced"))
+
+            ImGui.Spacing();
+            ImGui.Separator();
+            ImGui.Spacing();
+
+            ImGui.Text("Custom strings for {type} substitution.");
+            using (ImRaii.Table("##typestrings", 2, ImGuiTableFlags.SizingFixedFit))
             {
-                ImGui.Text("Custom strings for {type} substitution.");
-                using (ImRaii.Table("##typestrings", 2, ImGuiTableFlags.SizingFixedFit))
+                ImGui.TableSetupColumn("##typeoriginal", initWidthOrWeight: TypeColumnWidth * ImGuiHelpers.GlobalScale);
+                ImGui.TableSetupColumn("##typesubstitute", flags: ImGuiTableColumnFlags.WidthStretch);
+                ImGui.TableNextRow();
+                ImGui.TableNextColumn();
+                ImGui.Text("S");
+                ImGui.TableNextColumn();
+                ImGui.SetNextItemWidth(-1.0f);
+                shouldSave |= ImGui.InputText("##sstring", ref configuration.CustomSString);
+                ImGui.TableNextRow();
+                ImGui.TableNextColumn();
+                ImGui.Text("Train");
+                ImGui.TableNextColumn();
+                ImGui.SetNextItemWidth(-1.0f);
+                shouldSave |= ImGui.InputText("##trainstring", ref configuration.CustomTrainString);
+                ImGui.TableNextRow();
+                ImGui.TableNextColumn();
+                ImGui.Text("Fate");
+                ImGui.TableNextColumn();
+                ImGui.SetNextItemWidth(-1.0f);
+                shouldSave |= ImGui.InputText("##fatestring", ref configuration.CustomFateString);
+            }
+
+            ImGui.Spacing();
+            ImGui.Separator();
+            ImGui.Spacing();
+
+            ImGui.Text("Custom strings for {dc} and {world} substitution.");
+            ImGui.Text($"For example, if you put {firstWorldBoxed} next to {firstWorld}, all relays for {firstWorld} will use {firstWorldBoxed} for {{world}}");
+            using (ImRaii.Table("##worldstrings", 2, ImGuiTableFlags.SizingFixedFit))
+            {
+                ImGui.TableSetupColumn("##dcworldoriginal", initWidthOrWeight: WorldColumnWidth * ImGuiHelpers.GlobalScale);
+                ImGui.TableSetupColumn("##dcworldsubstitute", flags: ImGuiTableColumnFlags.WidthStretch);
+
+                int idx = 0;
+                foreach (var (dc, worlds) in currentRegion.worldsForDc)
                 {
-                    ImGui.TableSetupColumn("##typeoriginal", initWidthOrWeight: TypeColumnWidth * ImGuiHelpers.GlobalScale);
-                    ImGui.TableSetupColumn("##typesubstitute", flags: ImGuiTableColumnFlags.WidthStretch);
                     ImGui.TableNextRow();
                     ImGui.TableNextColumn();
-                    ImGui.Text("S");
+                    ImGui.PushID(idx++);
+                    ImGui.Text(dc);
                     ImGui.TableNextColumn();
                     ImGui.SetNextItemWidth(-1.0f);
-                    shouldSave |= ImGui.InputText("##sstring", ref configuration.CustomSString);
-                    ImGui.TableNextRow();
-                    ImGui.TableNextColumn();
-                    ImGui.Text("Train");
-                    ImGui.TableNextColumn();
-                    ImGui.SetNextItemWidth(-1.0f);
-                    shouldSave |= ImGui.InputText("##trainstring", ref configuration.CustomTrainString);
-                    ImGui.TableNextRow();
-                    ImGui.TableNextColumn();
-                    ImGui.Text("Fate");
-                    ImGui.TableNextColumn();
-                    ImGui.SetNextItemWidth(-1.0f);
-                    shouldSave |= ImGui.InputText("##fatestring", ref configuration.CustomFateString);
-                }
-
-                ImGui.Spacing();
-                ImGui.Separator();
-                ImGui.Spacing();
-
-                ImGui.Text("Custom strings for {dc} and {world} substitution.");
-                var firstWorld = currentRegion.worldsForDc.FirstOrDefault().Value.FirstOrDefault("");
-                var sb = new StringBuilder();
-                for (int i = 0; i < Math.Min(3, firstWorld.Count()); i++)
-                {
-                    sb.Append(BoxedLetter(char.ToLower(firstWorld[i])));
-                }
-                var firstWorldBoxed = sb.ToString();
-                ImGui.Text($"For example, if you put {firstWorldBoxed} next to {firstWorld}, all relays for {firstWorld} will use {firstWorldBoxed} for {{world}}");
-                using (ImRaii.Table("##worldstrings", 2, ImGuiTableFlags.SizingFixedFit))
-                {
-                    ImGui.TableSetupColumn("##dcworldoriginal", initWidthOrWeight: WorldColumnWidth * ImGuiHelpers.GlobalScale);
-                    ImGui.TableSetupColumn("##dcworldsubstitute", flags: ImGuiTableColumnFlags.WidthStretch);
-
-                    int idx = 0;
-                    foreach (var (dc, worlds) in currentRegion.worldsForDc)
+                    string input;
+                    input = configuration.CustomDCStrings.GetValueOrDefault(dc, "");
+                    if (ImGui.InputText("##dcstring", ref input))
                     {
+                        shouldSave = true;
+                        configuration.CustomDCStrings[dc] = input;
+                    }
+                    ImGui.PopID();
+                    ImGui.Indent();
+                    foreach (var world in worlds)
+                    {
+                        ImGui.PushID(idx++);
                         ImGui.TableNextRow();
                         ImGui.TableNextColumn();
-                        ImGui.PushID(idx++);
-                        ImGui.Text(dc);
+                        ImGui.Text(world);
                         ImGui.TableNextColumn();
                         ImGui.SetNextItemWidth(-1.0f);
-                        string input;
-                        input = configuration.CustomDCStrings.GetValueOrDefault(dc, "");
-                        if (ImGui.InputText("##dcstring", ref input))
+                        input = configuration.CustomWorldStrings.GetValueOrDefault(world, "");
+                        if (ImGui.InputText("##worldstring", ref input))
                         {
                             shouldSave = true;
-                            configuration.CustomDCStrings[dc] = input;
+                            configuration.CustomWorldStrings[world] = input;
                         }
                         ImGui.PopID();
-                        ImGui.Indent();
-                        foreach (var world in worlds)
-                        {
-                            ImGui.PushID(idx++);
-                            ImGui.TableNextRow();
-                            ImGui.TableNextColumn();
-                            ImGui.Text(world);
-                            ImGui.TableNextColumn();
-                            ImGui.SetNextItemWidth(-1.0f);
-                            input = configuration.CustomWorldStrings.GetValueOrDefault(world, "");
-                            if (ImGui.InputText("##worldstring", ref input))
-                            {
-                                shouldSave = true;
-                                configuration.CustomWorldStrings[world] = input;
-                            }
-                            ImGui.PopID();
-                        }
-                        ImGui.Unindent();
                     }
+                    ImGui.Unindent();
                 }
             }
             ImGui.EndTabItem();
@@ -203,11 +206,16 @@ internal class ConfigWindow : Window, IDisposable
 
         if (ImGui.BeginTabItem("Parsing"))
         {
-            ImGui.Text("Custom patterns for parsing hunt type, separated by commas.");
+
+            ImGui.Text("Custom patterns for parsing hunt relay components, separated by commas.");
             ImGui.Text("Patterns are case insensitive and match FFXIV boxed letters as well.");
-            ImGui.Text($"Default patterns match any variation of lowercase, Uppercase, or {BoxedLetter('b')}oxed text of the full string.");
-            ImGui.Text($"For example, to match {BoxedLetter('b')}oA{BoxedLetter('t')} for a hunt train, enter \"boat\" without quotes next to Fate.");
             ImGui.Spacing();
+            ImGui.Separator();
+            ImGui.Spacing();
+            ImGui.Text($"S rank is assumed, unless fate or train are found.");
+            ImGui.Text($"For example, to match {BoxedLetter('b')}oA{BoxedLetter('t')} for a hunt train, enter \"boat\" without quotes next to Fate.");
+            ImGui.Text("Enter custom patterns for hunt types below.");
+
             using (ImRaii.Table("##typestrings", 2, ImGuiTableFlags.SizingFixedFit))
             {
                 ImGui.TableSetupColumn("##typeoriginal", initWidthOrWeight: TypeColumnWidth * ImGuiHelpers.GlobalScale);
@@ -229,7 +237,7 @@ internal class ConfigWindow : Window, IDisposable
                 ImGui.Text("Train");
                 ImGui.TableNextColumn();
                 ImGui.SetNextItemWidth(-1.0f);
-                input = String.Join(", ", configuration.CustomTypeStringRegexes.GetValueOrDefault("Train", []));
+                input = String.Join(", ", configuration.CustomTypeStringRegexes.GetValueOrDefault("Train", ["boat"]));
                 if (ImGui.InputText("##trainstringregexes", ref input))
                 {
                     shouldSave = true;
@@ -240,7 +248,7 @@ internal class ConfigWindow : Window, IDisposable
                 ImGui.Text("Fate");
                 ImGui.TableNextColumn();
                 ImGui.SetNextItemWidth(-1.0f);
-                input = String.Join(", ", configuration.CustomTypeStringRegexes.GetValueOrDefault("Fate", ["boat"]));
+                input = String.Join(", ", configuration.CustomTypeStringRegexes.GetValueOrDefault("Fate", []));
                 if (ImGui.InputText("##fatestringregexes", ref input))
                 {
                     shouldSave = true;
@@ -251,6 +259,44 @@ internal class ConfigWindow : Window, IDisposable
             ImGui.Spacing();
             ImGui.Separator();
             ImGui.Spacing();
+
+            ImGui.Text($"Default patterns match any variation of lowercase, Uppercase, or {BoxedLetter('b')}oxed text of the first three letters of each server (except Ixion matches on Ix).");
+            ImGui.Text($"For example, {firstWorldBoxed} in a relay will always be identified as {firstWorld}.");
+            ImGui.Text("Datacenter is inferred from the matched world.");
+            ImGui.Text("Enter custom patterns for worlds below.");
+            ImGui.Spacing();
+            using (ImRaii.Table("##worldparsestrings", 2, ImGuiTableFlags.SizingFixedFit))
+            {
+                ImGui.TableSetupColumn("##dcworldmatch", initWidthOrWeight: WorldColumnWidth * ImGuiHelpers.GlobalScale);
+                ImGui.TableSetupColumn("##dcworldopts", flags: ImGuiTableColumnFlags.WidthStretch);
+
+                int idx = 0;
+                foreach (var (dc, worlds) in currentRegion.worldsForDc)
+                {
+                    ImGui.TableNextRow();
+                    ImGui.TableNextColumn();
+                    ImGui.PushID(idx++);
+                    ImGui.Text(dc);
+                    ImGui.Indent();
+                    foreach (var world in worlds)
+                    {
+                        ImGui.PushID(idx++);
+                        ImGui.TableNextRow();
+                        ImGui.TableNextColumn();
+                        ImGui.Text(world);
+                        ImGui.TableNextColumn();
+                        ImGui.SetNextItemWidth(-1.0f);
+                        string input = String.Join(", ", configuration.CustomWorldRegexes.GetValueOrDefault(world, []));
+                        if (ImGui.InputText("##worldmatches", ref input))
+                        {
+                            shouldSave = true;
+                            configuration.CustomWorldRegexes[world] = input.Split(",").Select(s => s.Trim()).Where(s => !s.IsNullOrEmpty()).ToList();
+                        }
+                        ImGui.PopID();
+                    }
+                    ImGui.Unindent();
+                }
+            }
 
             ImGui.EndTabItem();
         }
